@@ -788,6 +788,47 @@ button.popover-item {
   text-overflow: ellipsis;
 }
 
+.update-main [hidden] {
+  display: none;
+}
+
+/* What's new in each version since this one: as tall as the notes, up to 240px, then it scrolls. */
+.update-notes {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.update-note h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font: 600 var(--fs-subtitle) / 1.3 var(--font);
+}
+
+.update-note-date {
+  font-weight: 400;
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+}
+
+.update-note ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.update-note li + li {
+  margin-top: 2px;
+}
+
+.update-buttons {
+  justify-content: flex-end;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;

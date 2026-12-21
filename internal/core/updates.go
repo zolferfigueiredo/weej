@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -137,6 +138,8 @@ func IsDue(every int, last, now time.Time) bool {
 type Feed struct {
 	Version string
 	SHA256  map[string]string
+	// Notes are release-notes/<version>.json of every version, as the release gathers them.
+	Notes []map[string]json.RawMessage
 }
 
 func ParseFeed(data []byte) (Feed, error) {
@@ -159,7 +162,44 @@ func ParseFeed(data []byte) (Feed, error) {
 			feed.SHA256 = sums
 		}
 	}
+	// A release from before the notes has none, and the update question then shows none.
+	_ = json.Unmarshal(raw["notes"], &feed.Notes)
 	return feed, nil
+}
+
+type ReleaseNote struct {
+	Version string   `json:"version"`
+	Date    string   `json:"date,omitempty"`
+	Lines   []string `json:"lines"`
+}
+
+// ReleaseNotes are the notes of the versions after installed up to latest, newest first, in
+// language, else in English.
+func ReleaseNotes(notes []map[string]json.RawMessage, installed, latest, language string) []ReleaseNote {
+	var out []ReleaseNote
+	for _, n := range notes {
+		var note ReleaseNote
+		if json.Unmarshal(n["version"], &note.Version) != nil || !IsNewer(note.Version, installed) || IsNewer(note.Version, latest) {
+			continue
+		}
+		_ = json.Unmarshal(n["date"], &note.Date)
+		if json.Unmarshal(n[language], &note.Lines) != nil || len(note.Lines) == 0 {
+			if json.Unmarshal(n["en"], &note.Lines) != nil || len(note.Lines) == 0 {
+				continue
+			}
+		}
+		out = append(out, note)
+	}
+	slices.SortFunc(out, func(a, b ReleaseNote) int {
+		switch {
+		case IsNewer(a.Version, b.Version):
+			return -1
+		case IsNewer(b.Version, a.Version):
+			return 1
+		}
+		return 0
+	})
+	return out
 }
 
 func CheckSHA256(r io.Reader, hexSum string) error {

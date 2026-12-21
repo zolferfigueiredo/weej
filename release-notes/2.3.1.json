@@ -1,0 +1,16 @@
+{
+  "version": "2.3.1",
+  "date": "2026-10-12",
+  "de": ["WeeJ installiert Updates selbst und startet als neue Version neu.", "Die Einstellungen haben Automatisch nach Updates suchen und Updates automatisch installieren."],
+  "en": ["WeeJ installs updates by itself and opens again as the new version.", "Settings has Check for updates automatically and Install updates automatically."],
+  "es": ["WeeJ instala las actualizaciones por sí solo y se vuelve a abrir en la nueva versión.", "Ajustes tiene Buscar actualizaciones automáticamente e Instalar actualizaciones automáticamente."],
+  "fr": ["WeeJ installe les mises à jour tout seul et se rouvre dans la nouvelle version.", "Les Réglages proposent Rechercher automatiquement les mises à jour et Installer automatiquement les mises à jour."],
+  "it": ["WeeJ installa gli aggiornamenti da solo e si riapre nella nuova versione.", "Impostazioni ha Cerca aggiornamenti automaticamente e Installa gli aggiornamenti automaticamente."],
+  "ja": ["WeeJ がアップデートを自分でインストールし、新しいバージョンで開き直すようになりました。", "設定に「アップデートを自動で確認」と「アップデートを自動でインストール」が加わりました。"],
+  "ko": ["업데이트를 스스로 설치하고 새 버전으로 다시 열립니다.", "설정에 업데이트 자동 확인과 업데이트 자동 설치가 생겼습니다."],
+  "pl": ["WeeJ sam instaluje uaktualnienia i otwiera się ponownie w nowej wersji.", "Ustawienia mają Sprawdzaj uaktualnienia automatycznie i Instaluj uaktualnienia automatycznie."],
+  "pt": ["O WeeJ instala as atualizações sozinho e abre de novo na nova versão.", "Os Ajustes têm Buscar atualizações automaticamente e Instalar atualizações automaticamente."],
+  "ru": ["WeeJ сам устанавливает обновления и снова открывается в новой версии.", "В настройках появились Проверять обновления автоматически и Устанавливать обновления автоматически."],
+  "uk": ["WeeJ сам встановлює оновлення й знову відкривається в новій версії.", "У параметрах з’явилися Перевіряти оновлення автоматично та Встановлювати оновлення автоматично."],
+  "zh": ["WeeJ 会自行安装更新，并以新版本重新打开。", "设置中新增了“自动检查更新”和“自动安装更新”。"]
+}

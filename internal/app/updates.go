@@ -100,14 +100,7 @@ func (app *App) notifyOnce(version string) {
 
 func (app *App) notifyUpdateAvailable(version string) {
 	if app.snapshotSettings().HideIcon {
-		choice := app.loop.Ask(
-			app.trVars("available", v1("version", version)),
-			app.trVars("update_question", v1("version", core.AppVersion)),
-			[]string{app.tr("update_now"), app.tr("later")},
-		)
-		if choice == 0 {
-			app.startUpdateNow()
-		}
+		app.askToUpdate(app.knownRelease(version))
 		return
 	}
 	app.tray.Balloon(
@@ -181,16 +174,73 @@ func (app *App) manualCheckUpdate() {
 				app.install(rel, true)
 				return
 			}
-			choice := app.loop.Ask(
-				app.trVars("available", v1("version", rel.Version)),
-				app.trVars("update_question", v1("version", core.AppVersion)),
-				[]string{app.tr("update_now"), app.tr("later")},
-			)
-			if choice == 0 {
-				app.startUpdateNow()
-			}
+			app.askToUpdate(rel)
 		})
 	}()
+}
+
+// knownRelease is the release last found, when it is this version: after a restart WeeJ
+// remembers the version but not the rest.
+func (app *App) knownRelease(version string) updater.Release {
+	app.mu.Lock()
+	rel := app.lastRelease
+	app.mu.Unlock()
+	if rel.Version != version {
+		rel = updater.Release{Version: version}
+	}
+	return rel
+}
+
+// askToUpdate asks in a window of its own, above what's new in each version since this one, as
+// iTerm2 does before it updates. Without WebView2 it asks in a plain dialog, with no notes.
+func (app *App) askToUpdate(rel updater.Release) {
+	if app.askWin != nil {
+		app.askWin.Close()
+	}
+	notes := core.ReleaseNotes(rel.Notes, core.AppVersion, rel.Version, app.currentLanguage())
+	var win *web.Window
+	win, err := web.Open(app.loop.Invoke, "update", web.Options{
+		Title: core.AppName, Width: 480, Height: 200,
+		OnClose: func() {
+			if app.askWin == win {
+				app.askWin = nil
+			}
+		},
+	}, func(data []byte) { app.onAskMessage(win, rel, notes, data) })
+	if err != nil {
+		app.log("Could not open the update question: " + err.Error())
+		choice := app.loop.Ask(
+			app.trVars("available", v1("version", rel.Version)),
+			app.trVars("update_question", v1("version", core.AppVersion)),
+			[]string{app.tr("update_now"), app.tr("later")},
+		)
+		if choice == 0 {
+			app.startUpdateNow()
+		}
+		return
+	}
+	app.askWin = win
+}
+
+func (app *App) onAskMessage(win *web.Window, rel updater.Release, notes []core.ReleaseNote, data []byte) {
+	var msg struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &msg); err != nil {
+		return
+	}
+	switch msg.Type {
+	case "ready":
+		payload := app.baseInitFields()
+		payload["icon"] = appIconDataURL(64)
+		payload["ask"] = map[string]any{"version": rel.Version, "installed": core.AppVersion, "notes": notes}
+		win.Send(payload)
+	case "update":
+		win.Close()
+		app.startUpdateNow()
+	case "later":
+		win.Close()
+	}
 }
 
 func (app *App) startUpdateNow() {
@@ -201,14 +251,7 @@ func (app *App) startUpdateNow() {
 			app.openUpdatePageURL()
 		}
 	default:
-		version := app.snapshotSettings().AvailableVersion
-		app.mu.Lock()
-		rel := app.lastRelease
-		app.mu.Unlock()
-		if rel.Version != version {
-			rel = updater.Release{Version: version}
-		}
-		app.install(rel, true)
+		app.install(app.knownRelease(app.snapshotSettings().AvailableVersion), true)
 	}
 }
 

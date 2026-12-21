@@ -102,6 +102,7 @@ type App struct {
 	jobMenuHiddenAt time.Time
 
 	updateWin   *web.Window
+	askWin      *web.Window // the question before an update, with what's new
 	checking    bool
 	installing  bool
 	installStep updater.Step

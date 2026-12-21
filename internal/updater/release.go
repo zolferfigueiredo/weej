@@ -4,6 +4,7 @@ package updater
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -20,6 +21,7 @@ const (
 type Release struct {
 	Version string
 	SHA256  string // of this build's zip, see Arch
+	Notes   []map[string]json.RawMessage
 }
 
 // Check reads the newest release's latest.json. A pre-release is never GitHub's latest, so a beta
@@ -48,7 +50,7 @@ func Check(ctx context.Context, site string) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
-	return Release{Version: feed.Version, SHA256: feed.SHA256[Arch()]}, nil
+	return Release{Version: feed.Version, SHA256: feed.SHA256[Arch()], Notes: feed.Notes}, nil
 }
 
 func fetch(ctx context.Context, url string) ([]byte, error) {
