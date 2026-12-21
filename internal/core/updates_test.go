@@ -1,6 +1,7 @@
 package core
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -118,6 +119,32 @@ func TestParseFeed(t *testing.T) {
 	}
 	if _, err := ParseFeed([]byte(`not json`)); err == nil {
 		t.Error("want error: invalid JSON")
+	}
+}
+
+func TestReleaseNotesOfTheVersionsAfterThisOne(t *testing.T) {
+	feed, err := ParseFeed([]byte(`{"version": "2.9.0", "notes": [
+		{"version": "2.9.0", "date": "2027-01-10", "en": ["Nine"], "fr": ["Neuf"]},
+		{"version": "2.8.1", "en": ["Eight one"]},
+		{"version": "2.8.0", "date": "2026-12-21", "en": ["Eight"], "fr": ["Huit"]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ReleaseNotes(feed.Notes, "2.8.0", "2.9.0", "fr")
+	want := []ReleaseNote{
+		{Version: "2.9.0", Date: "2027-01-10", Lines: []string{"Neuf"}},
+		{Version: "2.8.1", Lines: []string{"Eight one"}}, // English when the language is missing
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReleaseNotes(fr) = %+v, want %+v", got, want)
+	}
+	if got := ReleaseNotes(feed.Notes, "2.8.0-beta.2", "2.8.1", "en"); len(got) != 2 || got[0].Version != "2.8.1" || got[1].Version != "2.8.0" {
+		t.Errorf("ReleaseNotes(2.8.0-beta.2 up to 2.8.1) = %+v, want 2.8.1 then 2.8.0", got)
+	}
+	// A release from before the notes.
+	old, _ := ParseFeed([]byte(`{"version": "2.9.0"}`))
+	if got := ReleaseNotes(old.Notes, "2.8.0", "2.9.0", "en"); len(got) != 0 {
+		t.Errorf("ReleaseNotes(no notes) = %+v, want none", got)
 	}
 }
 

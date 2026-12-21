@@ -74,6 +74,13 @@ jobs:
             publish=true
           fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      # The update question shows them and the release's text is the English ones.
+      - name: This version has its release notes
+        if: steps.version.outputs.skip != 'true'
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          [ -f "release-notes/$V.json" ] || { echo "::error::release-notes/$V.json is missing: what changed in $V, in every language."; exit 1; }
 
   build:
     name: Build
@@ -83,6 +90,7 @@ jobs:
     timeout-minutes: 15
     env:
       V: ${{ needs.check.outputs.version }}
+      PRERELEASE: ${{ needs.check.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -119,11 +127,22 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
 
-      - name: Checksums and latest.json
+      # The app shows the notes of each version after its own: the newest 20 in release-notes/, newest
+      # first, as sort -V orders a beta's "-" written "~". A release leaves the betas' notes out, a beta
+      # keeps them. Older copies read only "version" and "sha256".
+      - name: Checksums, latest.json and the release's text
         run: |
           x64=$(sha256sum "dist/WeeJ-$V-x64.zip" | cut -d ' ' -f1)
           x86=$(sha256sum "dist/WeeJ-$V-x86.zip" | cut -d ' ' -f1)
-          printf '{"version":"%s","sha256":{"x64":"%s","x86":"%s"}}\n' "$V" "$x64" "$x86" > dist/latest.json
+          files=()
+          for version in $(cd release-notes && printf '%s\n' *.json | sed 's/\.json$//;s/-/~/' | sort -rV | sed 's/~/-/'); do
+            case $version in *-*) [ "$PRERELEASE" = true ] || continue ;; esac
+            files+=("release-notes/$version.json")
+            [ ${#files[@]} -lt 20 ] || break
+          done
+          jq -cn --arg v "$V" --arg x64 "$x64" --arg x86 "$x86" \
+            '{version: $v, sha256: {x64: $x64, x86: $x86}, notes: [inputs]}' "${files[@]}" > dist/latest.json
+          jq -r '.en[] | "- " + .' "release-notes/$V.json" > dist/notes.md
           (cd dist && sha256sum "WeeJ-$V-x64.zip" "WeeJ-$V-x64-setup.exe" "WeeJ-$V-x86.zip" "WeeJ-$V-x86-setup.exe" > SHA256SUMS)
 
       - name: Upload the build
@@ -138,6 +157,7 @@ jobs:
             dist/WeeJ-${{ env.V }}-x86.zip
             dist/latest.json
             dist/SHA256SUMS
+            dist/notes.md
 
   publish:
     name: Publish the release
@@ -166,5 +186,5 @@ jobs:
             "dist/WeeJ-$V-x86.zip" \
             "dist/latest.json" \
             "dist/SHA256SUMS" \
-            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WeeJ $V" --generate-notes
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WeeJ $V" --notes-file dist/notes.md
           rm -rf dist

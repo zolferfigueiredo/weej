@@ -927,17 +927,39 @@ function startJobsMock(post, enStrings) {
 
 function startUpdateMock(post, enStrings) {
   const T = (key, vars) => applyVars(enStrings[key] || key, vars);
+  const progress = () => {
+    post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("downloading", { version: "1.0.1" }), done: false });
+    setTimeout(() => {
+      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installing"), done: false });
+    }, 1500);
+    setTimeout(() => {
+      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installed", { version: "1.0.1" }), done: true });
+    }, 3000);
+  };
+  // ?ask first asks, above the notes of two versions, as Check for updates does.
+  const ask = new URLSearchParams(location.search).has("ask");
   return (msg) => {
     switch (msg.type) {
-      case "ready":
-        post({ type: "init", lang: "en", strings: enStrings, theme: { dark: false, accent: "#0078d4" }, icon: MOCK_APP_ICON });
-        post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("downloading", { version: "1.0.1" }), done: false });
-        setTimeout(() => {
-          post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installing"), done: false });
-        }, 1500);
-        setTimeout(() => {
-          post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installed", { version: "1.0.1" }), done: true });
-        }, 3000);
+      case "ready": {
+        const init = { type: "init", lang: "en", strings: enStrings, theme: { dark: mockDark(), accent: "#0078d4" }, icon: MOCK_APP_ICON };
+        if (!ask) {
+          post(init);
+          progress();
+          break;
+        }
+        init.ask = {
+          version: "1.0.1",
+          installed: "0.9.0",
+          notes: [
+            { version: "1.0.1", date: "2026-12-21", lines: ["Before you update, WeeJ now shows what’s new in every version since yours."] },
+            { version: "1.0.0", date: "2026-11-13", lines: ["Turning a knob shows the level on the screen it controls.", "Profiles switch with a shortcut from any app."] },
+          ],
+        };
+        post(init);
+        break;
+      }
+      case "update":
+        progress();
         break;
     }
   };
