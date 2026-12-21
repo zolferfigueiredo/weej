@@ -127,9 +127,9 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
 
-      # The app shows the notes of each version after its own: the newest 20 in release-notes/, newest
-      # first, as sort -V orders a beta's "-" written "~". A release leaves the betas' notes out, a beta
-      # keeps them. Older copies read only "version" and "sha256".
+      # The app shows the notes of each version after its own: every one in release-notes/, newest first,
+      # as sort -V orders a beta's "-" written "~". A release leaves the betas' notes out, a beta keeps
+      # them. Older copies read only "version" and "sha256".
       - name: Checksums, latest.json and the release's text
         run: |
           x64=$(sha256sum "dist/WeeJ-$V-x64.zip" | cut -d ' ' -f1)
@@ -138,7 +138,6 @@ jobs:
           for version in $(cd release-notes && printf '%s\n' *.json | sed 's/\.json$//;s/-/~/' | sort -rV | sed 's/~/-/'); do
             case $version in *-*) [ "$PRERELEASE" = true ] || continue ;; esac
             files+=("release-notes/$version.json")
-            [ ${#files[@]} -lt 20 ] || break
           done
           jq -cn --arg v "$V" --arg x64 "$x64" --arg x86 "$x86" \
             '{version: $v, sha256: {x64: $x64, x86: $x86}, notes: [inputs]}' "${files[@]}" > dist/latest.json

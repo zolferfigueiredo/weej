@@ -138,7 +138,7 @@ func IsDue(every int, last, now time.Time) bool {
 type Feed struct {
 	Version string
 	SHA256  map[string]string
-	// Notes are release-notes/<version>.json of the newest versions, as the release gathers them.
+	// Notes are release-notes/<version>.json of every version, as the release gathers them.
 	Notes []map[string]json.RawMessage
 }
 
