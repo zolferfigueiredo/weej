@@ -23,13 +23,15 @@ function el(tag, className, text) {
   return e;
 }
 
-// Before an update: what's new in each version since this one, newest first, and the choice.
-function ask(a) {
-  headingEl.textContent = t("available", { version: a.version });
-  statusEl.textContent = t("update_question", { version: a.installed });
-  barEl.hidden = true;
+// What's new in each version, newest first. Drawn again only when it differs, so the notes stay where
+// they were scrolled to while an update goes on.
+let shownNotes = "";
+function showNotes(notes) {
+  const key = JSON.stringify(notes || []);
+  if (key === shownNotes) return;
+  shownNotes = key;
   notesEl.replaceChildren(
-    ...(a.notes || []).map((note) => {
+    ...(notes || []).map((note) => {
       const section = el("section", "update-note");
       const title = el("h2");
       title.append(el("span", "", t("version", { version: note.version })), el("span", "update-note-date", day(note.date || "")));
@@ -40,10 +42,32 @@ function ask(a) {
     })
   );
   notesEl.hidden = notesEl.childElementCount === 0;
+}
+
+// Before an update: what's new in each version since this one, and the choice.
+function ask(a) {
+  headingEl.textContent = t("available", { version: a.version });
+  statusEl.textContent = t("update_question", { version: a.installed });
+  barEl.hidden = true;
+  showNotes(a.notes);
   updateBtn.textContent = t("update_now");
   laterBtn.textContent = t("later");
   buttonsEl.hidden = false;
   updateBtn.focus();
+}
+
+// After an update that installed on its own: what it brought.
+function updated(u) {
+  headingEl.textContent = t("update_complete");
+  statusEl.textContent = t("now_using", { version: u.version });
+  statusEl.classList.add("wrap");
+  barEl.hidden = true;
+  showNotes(u.notes);
+  updateBtn.hidden = true;
+  laterBtn.textContent = t("ok");
+  laterBtn.classList.add("btn-primary");
+  buttonsEl.hidden = false;
+  laterBtn.focus();
 }
 
 updateBtn.addEventListener("click", () => send({ type: "update" }));
@@ -57,8 +81,9 @@ function onMessage(msg) {
   if (msg.type === "init") {
     if (msg.icon) iconEl.src = msg.icon;
     if (msg.ask) ask(msg.ask);
+    if (msg.updated) updated(msg.updated);
   } else if (msg.type === "update") {
-    notesEl.hidden = true;
+    showNotes(msg.notes);
     buttonsEl.hidden = true;
     barEl.hidden = false;
     headingEl.textContent = msg.heading || "";

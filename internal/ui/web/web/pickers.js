@@ -1,5 +1,6 @@
 // What a control does: a pot's jobs and a button's actions, ticked in place in the inspector or
 // in the job menu's popup window, and the labels the drawings and lists show for them.
+import { openApps } from "./apps.js";
 import { send, t } from "./bridge.js";
 import {
   S,
@@ -150,8 +151,10 @@ export function replaceKind(d, key, action) {
   setActions(d, key, [...actionsOf(d, key).filter((a) => actionKind(a) !== kind), action]);
 }
 
+// What an app is called when Go has no name for it, such as one no longer installed: the last part
+// of its path or of its Start menu ID.
 function baseName(path) {
-  return path.split(/[\\/]/).pop();
+  return path.split(/[\\/!]/).pop();
 }
 
 // "keys:<mods>:<vk>:<key>", as core.KeysAction writes it.
@@ -310,7 +313,7 @@ export function toggleAction(d, key, action, checked) {
     setActions(d, key, actionsOf(d, key).filter((a) => actionKind(a) !== action));
   } else if (PARAM_KINDS.includes(action)) {
     replaceKind(d, key, action);
-    if (action === "open:" || action === "close:") send({ type: "pickApp", button: key, mode: action.slice(0, -1) });
+    if (action === "open:" || action === "close:") openApps(d, { button: key, mode: action.slice(0, -1) });
   } else if (!actionsOf(d, key).includes(action)) {
     setActions(d, key, [...actionsOf(d, key), action]);
   }

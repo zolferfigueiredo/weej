@@ -29,7 +29,12 @@ export const S = {
   importNote: "",
   // setup is { total, done } while boards are set up one after another, from the first start.
   setup: null,
+  // appNames names the apps buttons open and close, by what follows "open:" or "close:".
   appNames: {},
+  // apps is { list, open, playing } once Go has sent the apps to choose from: open and playing are
+  // the exes in use. appIcons is their icons, by id.
+  apps: null,
+  appIcons: {},
   render: () => {},
 };
 
@@ -92,6 +97,15 @@ export function activeProfile(d) {
 export function profileLabel(d, i) {
   const p = d.profiles[i];
   return p && p.name ? p.name : t("profile_n", { n: String(i + 1) });
+}
+
+// name, or when names has it already, the next number after it that is free: "Default 2".
+export function freeName(names, name) {
+  if (!names.includes(name)) return name;
+  const [, base, number] = /^(.*\S) (\d+)$/.exec(name) || [null, name, "1"];
+  let n = Number(number) + 1;
+  while (names.includes(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
 }
 
 export function statusOf(id) {

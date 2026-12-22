@@ -367,7 +367,7 @@ func (p *Port) stream(ctx context.Context, ch <-chan uint32, reconnect <-chan st
 		case <-reconnect:
 			return dropReconnect
 		case <-check.C:
-			if !slices.Contains(List(), input) {
+			if core.LeavesMIDIInput(List(), input, cfg.Device, cfg.SMC, p.taken()) {
 				return dropGone
 			}
 		case <-lights.tick:

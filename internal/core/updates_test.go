@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
@@ -156,5 +157,38 @@ func TestCheckSHA256(t *testing.T) {
 	}
 	if err := CheckSHA256(strings.NewReader("hello"), "0000"); err == nil {
 		t.Error("want error: checksum mismatch")
+	}
+}
+
+// After WeeJ has updated itself, it shows what's new since the version it was.
+func TestUpdateNotes(t *testing.T) {
+	var notes []map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(`[
+		{"version":"2.7.0","en":["seven"]},
+		{"version":"2.8.0","en":["eight"]},
+		{"version":"3.0.0-beta.1","en":["beta"]},
+		{"version":"3.0.0","en":["three"],"it":["tre"]},
+		{"version":"3.1.0","en":["later"]}
+	]`), &notes); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		from, to, want string
+	}{
+		{"2.7.0", "3.0.0", "3.0.0 2.8.0"},
+		{"", "3.0.0", "3.0.0"}, // 2.8.0 and before never wrote down which version they were
+		{"2.8.0", "3.0.0-beta.1", "3.0.0-beta.1"},
+		{"3.0.0", "3.0.0", ""},
+	} {
+		var got []string
+		for _, n := range UpdateNotes(notes, c.from, c.to, "it") {
+			got = append(got, n.Version)
+		}
+		if s := strings.Join(got, " "); s != c.want {
+			t.Errorf("from %q to %q = %q, want %q", c.from, c.to, s, c.want)
+		}
+	}
+	if got := UpdateNotes(notes, "2.8.0", "3.0.0", "it"); len(got) != 1 || got[0].Lines[0] != "tre" {
+		t.Errorf("in Italian = %v", got)
 	}
 }
