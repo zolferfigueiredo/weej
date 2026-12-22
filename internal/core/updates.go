@@ -202,6 +202,15 @@ func ReleaseNotes(notes []map[string]json.RawMessage, installed, latest, languag
 	return out
 }
 
+// UpdateNotes are the notes WeeJ shows once it has updated itself to version to: those since from, or
+// only to's own when from is empty, as 2.8.0 and before never wrote down which version they were. A
+// release leaves out the betas before it, whose changes its own notes tell.
+func UpdateNotes(notes []map[string]json.RawMessage, from, to, language string) []ReleaseNote {
+	return slices.DeleteFunc(ReleaseNotes(notes, from, to, language), func(n ReleaseNote) bool {
+		return n.Version != to && (from == "" || IsBeta(n.Version) && !IsBeta(to))
+	})
+}
+
 func CheckSHA256(r io.Reader, hexSum string) error {
 	h := sha256.New()
 	if _, err := io.Copy(h, r); err != nil {

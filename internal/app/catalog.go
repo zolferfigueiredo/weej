@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -15,7 +16,6 @@ import (
 	"github.com/zolferfigueiredo/weej/internal/core"
 	"github.com/zolferfigueiredo/weej/internal/draw"
 	"github.com/zolferfigueiredo/weej/internal/platform/display"
-	"github.com/zolferfigueiredo/weej/internal/ui/winui"
 )
 
 type catalogEntry struct {
@@ -206,6 +206,9 @@ func (app *App) resolveAppPath(exe string) string {
 		return ""
 	}
 	installed := app.installed[exe]
+	if i := slices.IndexFunc(app.startApps, func(e core.AppEntry) bool { return e.Exe == exe && e.Path != "" }); i >= 0 {
+		installed = app.startApps[i].Path
+	}
 	stale := time.Since(app.installedAt) > installedMaxAge
 	app.appCacheMu.Unlock()
 
@@ -265,7 +268,9 @@ func (app *App) resolveApp(exe string) string {
 
 	name := ""
 	path := app.resolveAppPath(exe)
-	if path != "" {
+	if e, ok := app.startAppByExe(exe); ok {
+		name = e.Name
+	} else if path != "" {
 		name = fileDescription(path)
 	}
 	if name == "" {
@@ -300,7 +305,7 @@ func (app *App) appIconDataURLFor(exe string) string {
 
 	path := app.resolveAppPath(exe)
 	if path != "" {
-		if img := winui.ExeIcon(path, 32); img != nil {
+		if img := app.readIcon(path, 32); img != nil {
 			url := pngDataURL(img)
 			app.appCacheMu.Lock()
 			app.appIcon[exe] = url

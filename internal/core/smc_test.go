@@ -184,3 +184,54 @@ func TestPickMIDIInputFindsAFreeSMCMixer(t *testing.T) {
 		}
 	}
 }
+
+// Bt Midi Connector's port stays listed with no mixer behind it, and Windows lists it first.
+func TestAutomaticPicksTheMixerBeforeItsBluetoothBridge(t *testing.T) {
+	both := []string{"SMC-Mixer-bt", "SMC-Mixer", "MIDIIN2 (SMC-Mixer)"}
+	cases := []struct {
+		name   string
+		inputs []string
+		set    string
+		taken  []string
+		want   string
+	}{
+		{"both there", both, "", nil, "SMC-Mixer"},
+		{"set to one that is gone", both, "SMC-Mixer Master", nil, "SMC-Mixer"},
+		{"only the bridge", []string{"SMC-Mixer-bt"}, "", nil, "SMC-Mixer-bt"},
+		{"another board has the mixer", both, "", []string{"SMC-Mixer"}, "SMC-Mixer-bt"},
+		{"set to the bridge", both, "SMC-Mixer-bt", nil, "SMC-Mixer-bt"},
+	}
+	for _, c := range cases {
+		if got, _ := PickMIDIInput(c.inputs, c.set, true, c.taken); got != c.want {
+			t.Errorf("%s: picked %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestLeavesMIDIInput(t *testing.T) {
+	both := []string{"SMC-Mixer-bt", "SMC-Mixer", "MIDIIN2 (SMC-Mixer)"}
+	cases := []struct {
+		name   string
+		inputs []string
+		input  string
+		set    string
+		smc    bool
+		taken  []string
+		want   bool
+	}{
+		{"unplugged", []string{"SMC-Mixer-bt"}, "SMC-Mixer", "", true, nil, true},
+		{"the mixer plugged in while on the bridge", both, "SMC-Mixer-bt", "", true, nil, true},
+		{"the one it is set to back while on the bridge", both, "SMC-Mixer-bt", "SMC-Mixer", true, nil, true},
+		{"set to the bridge", both, "SMC-Mixer-bt", "SMC-Mixer-bt", true, nil, false},
+		{"only the bridge", []string{"SMC-Mixer-bt"}, "SMC-Mixer-bt", "", true, nil, false},
+		{"another board has the mixer", both, "SMC-Mixer-bt", "", true, []string{"SMC-Mixer"}, false},
+		{"on the mixer", both, "SMC-Mixer", "", true, nil, false},
+		{"another real mixer it would pick first", []string{"SMC-Mixer Master", "SMC-Mixer"}, "SMC-Mixer", "", true, nil, false},
+		{"another MIDI board", []string{"keys-bt", "SMC-Mixer"}, "keys-bt", "keys-bt", false, nil, false},
+	}
+	for _, c := range cases {
+		if got := LeavesMIDIInput(c.inputs, c.input, c.set, c.smc, c.taken); got != c.want {
+			t.Errorf("%s: leaves %q = %v, want %v", c.name, c.input, got, c.want)
+		}
+	}
+}

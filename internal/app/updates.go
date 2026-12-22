@@ -10,6 +10,7 @@ import (
 	"github.com/zolferfigueiredo/weej/internal/core"
 	"github.com/zolferfigueiredo/weej/internal/ui/web"
 	"github.com/zolferfigueiredo/weej/internal/updater"
+	releasenotes "github.com/zolferfigueiredo/weej/release-notes"
 )
 
 func (app *App) setupAutoUpdateChecks() {
@@ -18,27 +19,50 @@ func (app *App) setupAutoUpdateChecks() {
 }
 
 func (app *App) fetchRelease(ctx context.Context) (updater.Release, error) {
-	return updater.Check(ctx, app.updateSite())
+	return updater.Check(ctx, app.updateSite(), app.snapshotSettings().ChecksBetas(core.AppVersion))
+}
+
+// setCheckBetas takes effect at once. A beta found while it was on isn't offered once it is off.
+func (app *App) setCheckBetas(on bool) {
+	s := app.snapshotSettings()
+	s.CheckBetas, s.AvailableVersion = on, ""
+	if err := app.persistSettings(s); err != nil {
+		app.log("Could not save settings: " + err.Error())
+	}
+	if win := app.settingsWin; win != nil {
+		win.Send(map[string]any{"type": "checkBetas", "on": on})
+	}
 }
 
 // checkUpdateComplete says so in a notification, since an update installed on its own restarts
-// WeeJ without anyone watching.
+// WeeJ without anyone watching. A click on it opens what's new, which nobody was asked about.
 func (app *App) checkUpdateComplete() {
 	s := app.snapshotSettings()
 	if s.UpdatedTo == "" || s.UpdatedTo != core.AppVersion {
 		return
 	}
-	title, text := app.tr("update_complete"), app.trVars("now_using", v1("version", core.AppVersion))
-	if s.HideIcon {
-		app.loop.Alert(title, text)
-	} else {
-		// Queued behind refreshTray's Invoke, which adds the icon a notification needs.
-		app.loop.Invoke(func() { app.tray.Balloon(title, text) })
-	}
+	// Queued behind refreshTray's Invoke, which adds the icon a notification needs.
+	app.loop.Invoke(func() {
+		if s.HideIcon {
+			app.openWhatsNew(s.UpdatedFrom)
+			return
+		}
+		app.tray.Balloon(app.tr("update_complete"), app.trVars("updated_click", v1("version", core.AppVersion)))
+		app.balloonClick = func() { app.openWhatsNew(s.UpdatedFrom) }
+	})
 	s2 := app.snapshotSettings()
-	s2.UpdatedTo = ""
+	s2.UpdatedTo, s2.UpdatedFrom = "", ""
 	if err := app.persistSettings(s2); err != nil {
 		app.log("Could not save settings: " + err.Error())
+	}
+}
+
+// openWhatsNew says the update is complete, above what's new in each version since from.
+func (app *App) openWhatsNew(from string) {
+	notes := core.UpdateNotes(releasenotes.All(), from, core.AppVersion, app.currentLanguage())
+	err := app.openAskWindow("updated", map[string]any{"version": core.AppVersion, "notes": notes}, nil)
+	if err != nil {
+		app.loop.Alert(app.tr("update_complete"), app.trVars("now_using", v1("version", core.AppVersion)))
 	}
 }
 
@@ -107,14 +131,13 @@ func (app *App) notifyUpdateAvailable(version string) {
 		app.trVars("available", v1("version", version)),
 		app.trVars("click_to_update", v1("version", core.AppVersion)),
 	)
+	// It checks again, so it never installs a version that is no longer the newest.
+	app.balloonClick = app.manualCheckUpdate
 }
 
-// onBalloonClick checks again and asks, as the notification of a new version says a click does,
-// so it never installs a version that is no longer the newest. The one after an update has
-// nothing to do.
 func (app *App) onBalloonClick() {
-	if v := app.snapshotSettings().AvailableVersion; v != "" && core.IsNewer(v, core.AppVersion) {
-		app.manualCheckUpdate()
+	if app.balloonClick != nil {
+		app.balloonClick()
 	}
 }
 
@@ -132,6 +155,8 @@ func (app *App) pushUpdateBusy() {
 	}
 }
 
+// manualCheckUpdate asks before it installs, even with Install automatically on, since the question is
+// where what's new shows.
 func (app *App) manualCheckUpdate() {
 	app.mu.Lock()
 	if app.checking {
@@ -170,10 +195,6 @@ func (app *App) manualCheckUpdate() {
 				app.loop.Alert(app.tr("up_to_date"), app.trVars("newest", v1("version", core.AppVersion)))
 				return
 			}
-			if app.installsAutomatically() {
-				app.install(rel, true)
-				return
-			}
 			app.askToUpdate(rel)
 		})
 	}()
@@ -194,21 +215,10 @@ func (app *App) knownRelease(version string) updater.Release {
 // askToUpdate asks in a window of its own, above what's new in each version since this one, as
 // iTerm2 does before it updates. Without WebView2 it asks in a plain dialog, with no notes.
 func (app *App) askToUpdate(rel updater.Release) {
-	if app.askWin != nil {
-		app.askWin.Close()
-	}
-	notes := core.ReleaseNotes(rel.Notes, core.AppVersion, rel.Version, app.currentLanguage())
-	var win *web.Window
-	win, err := web.Open(app.loop.Invoke, "update", web.Options{
-		Title: core.AppName, Width: 480, Height: 200,
-		OnClose: func() {
-			if app.askWin == win {
-				app.askWin = nil
-			}
-		},
-	}, func(data []byte) { app.onAskMessage(win, rel, notes, data) })
+	err := app.openAskWindow("ask", map[string]any{
+		"version": rel.Version, "installed": core.AppVersion, "notes": app.notesTo(rel),
+	}, app.startUpdateNow)
 	if err != nil {
-		app.log("Could not open the update question: " + err.Error())
 		choice := app.loop.Ask(
 			app.trVars("available", v1("version", rel.Version)),
 			app.trVars("update_question", v1("version", core.AppVersion)),
@@ -217,12 +227,38 @@ func (app *App) askToUpdate(rel updater.Release) {
 		if choice == 0 {
 			app.startUpdateNow()
 		}
-		return
 	}
-	app.askWin = win
 }
 
-func (app *App) onAskMessage(win *web.Window, rel updater.Release, notes []core.ReleaseNote, data []byte) {
+// notesTo is what's new in each version since this one, up to rel.
+func (app *App) notesTo(rel updater.Release) []core.ReleaseNote {
+	return core.ReleaseNotes(rel.Notes, core.AppVersion, rel.Version, app.currentLanguage())
+}
+
+// openAskWindow opens the update screen with content under key, for its page, in place of the one
+// already open. onUpdate is its Update Now.
+func (app *App) openAskWindow(key string, content map[string]any, onUpdate func()) error {
+	if app.askWin != nil {
+		app.askWin.Close()
+	}
+	var win *web.Window
+	win, err := web.Open(app.loop.Invoke, "update", web.Options{
+		Title: core.AppName, Width: updateWidth, Height: 200,
+		OnClose: func() {
+			if app.askWin == win {
+				app.askWin = nil
+			}
+		},
+	}, func(data []byte) { app.onAskMessage(win, key, content, onUpdate, data) })
+	if err != nil {
+		app.log("Could not open the update screen: " + err.Error())
+		return err
+	}
+	app.askWin = win
+	return nil
+}
+
+func (app *App) onAskMessage(win *web.Window, key string, content map[string]any, onUpdate func(), data []byte) {
 	var msg struct {
 		Type string `json:"type"`
 	}
@@ -233,11 +269,13 @@ func (app *App) onAskMessage(win *web.Window, rel updater.Release, notes []core.
 	case "ready":
 		payload := app.baseInitFields()
 		payload["icon"] = appIconDataURL(64)
-		payload["ask"] = map[string]any{"version": rel.Version, "installed": core.AppVersion, "notes": notes}
+		payload[key] = content
 		win.Send(payload)
 	case "update":
 		win.Close()
-		app.startUpdateNow()
+		if onUpdate != nil {
+			onUpdate()
+		}
 	case "later":
 		win.Close()
 	}
@@ -288,7 +326,7 @@ func (app *App) install(rel updater.Release, withWindow bool) {
 
 	if withWindow {
 		app.openUpdateWindow()
-		app.pushUpdateProgress(rel.Version, updater.Downloading, false)
+		app.pushUpdateProgress(rel, updater.Downloading, false)
 	}
 
 	go func() {
@@ -307,7 +345,7 @@ func (app *App) install(rel updater.Release, withWindow bool) {
 					app.mu.Lock()
 					app.installStep = step
 					app.mu.Unlock()
-					app.pushUpdateProgress(rel.Version, step, step == updater.Done)
+					app.pushUpdateProgress(rel, step, step == updater.Done)
 				})
 			})
 		}
@@ -337,7 +375,7 @@ func (app *App) installDone(version string, err error, withWindow bool) {
 	}
 
 	s := app.snapshotSettings()
-	s.UpdatedTo = version
+	s.UpdatedTo, s.UpdatedFrom = version, core.AppVersion
 	if err := app.persistSettings(s); err != nil {
 		app.log("Could not save settings: " + err.Error())
 	}
@@ -370,9 +408,12 @@ func translateUpdaterError(app *App, err error) string {
 	return app.tr("download_failed")
 }
 
+// updateWidth is the update screen's, in DIP, asking or installing, so it stays put between the two.
+const updateWidth = 480
+
 func (app *App) openUpdateWindow() {
 	win, err := web.Open(app.loop.Invoke, "update", web.Options{
-		Title: core.AppName, Width: 420, Height: 160, NoClose: true,
+		Title: core.AppName, Width: updateWidth, Height: 160, NoClose: true,
 		OnClose: func() {
 			app.mu.Lock()
 			app.updateWin = nil
@@ -394,15 +435,16 @@ func (app *App) closeUpdateWindow() {
 	}
 }
 
-func (app *App) pushUpdateProgress(version string, step updater.Step, done bool) {
+func (app *App) pushUpdateProgress(rel updater.Release, step updater.Step, done bool) {
 	win := app.updateWin
 	if win == nil {
 		return
 	}
 	win.Send(map[string]any{
 		"type":    "update",
-		"heading": app.trVars("updating_to", v1("version", version)),
-		"status":  app.updateStepText(step, version),
+		"heading": app.trVars("updating_to", v1("version", rel.Version)),
+		"status":  app.updateStepText(step, rel.Version),
+		"notes":   app.notesTo(rel),
 		"done":    done,
 	})
 }

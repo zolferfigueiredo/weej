@@ -22,9 +22,12 @@ type Settings struct {
 	AvailableVersion string
 	NotifiedVersion  string
 	UpdatedTo        string
+	UpdatedFrom      string // the version that installed UpdatedTo
 	TrayTipShown     bool
 	// ChangeLog is the Change log switch, which stays as set across restarts.
 	ChangeLog bool
+	// CheckBetas is About's Check for beta releases, which only a beta shows.
+	CheckBetas bool
 }
 
 // settingsVersion marks the file as one of boards; a file without it is from before boards and
@@ -32,7 +35,17 @@ type Settings struct {
 const settingsVersion = 2
 
 func DefaultSettings() Settings {
-	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true}
+	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true, CheckBetas: true}
+}
+
+// ChecksBetas is whether version looks for newer betas too. A release never does.
+func (s Settings) ChecksBetas(version string) bool { return IsBeta(version) && s.CheckBetas }
+
+// ForVersion is the settings as version starts with them: a release forgets About's beta switch, so
+// the next beta starts with it on.
+func (s Settings) ForVersion(version string) Settings {
+	s.CheckBetas = s.CheckBetas || !IsBeta(version)
+	return s
 }
 
 // The on-disk shape, key order fixed so EncodeSettings is deterministic.
@@ -50,8 +63,10 @@ type settingsJSON struct {
 	AvailableVersion string       `json:"availableVersion"`
 	NotifiedVersion  string       `json:"notifiedVersion"`
 	UpdatedTo        string       `json:"updatedTo"`
+	UpdatedFrom      string       `json:"updatedFrom"`
 	TrayTipShown     bool         `json:"trayTipShown"`
 	ChangeLog        bool         `json:"changeLog"`
+	CheckBetas       bool         `json:"checkBetas"`
 }
 
 type deviceJSON struct {
@@ -101,8 +116,10 @@ func EncodeSettings(s Settings) ([]byte, error) {
 		AvailableVersion: s.AvailableVersion,
 		NotifiedVersion:  s.NotifiedVersion,
 		UpdatedTo:        s.UpdatedTo,
+		UpdatedFrom:      s.UpdatedFrom,
 		TrayTipShown:     s.TrayTipShown,
 		ChangeLog:        s.ChangeLog,
+		CheckBetas:       s.CheckBetas,
 	}
 	for i, d := range s.Devices {
 		out.Devices[i] = encodeDevice(d)
@@ -217,11 +234,17 @@ func DecodeSettings(data []byte, profileName string) Settings {
 	if v, ok := take[string](raw, "updatedTo"); ok {
 		s.UpdatedTo = v
 	}
+	if v, ok := take[string](raw, "updatedFrom"); ok {
+		s.UpdatedFrom = v
+	}
 	if v, ok := take[bool](raw, "trayTipShown"); ok {
 		s.TrayTipShown = v
 	}
 	if v, ok := take[bool](raw, "changeLog"); ok {
 		s.ChangeLog = v
+	}
+	if v, ok := take[bool](raw, "checkBetas"); ok {
+		s.CheckBetas = v
 	}
 	return s
 }
