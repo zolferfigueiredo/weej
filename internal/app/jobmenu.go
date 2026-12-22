@@ -128,7 +128,10 @@ func (app *App) onJobMenuMessage(data []byte) {
 		}
 	case "pickApp":
 		menu.Hide()
-		app.loop.Invoke(func() { app.handleSettingsPickApp(data) })
+		if settings != nil {
+			settings.Focus()
+			settings.Send(map[string]any{"type": "chooseApp", "knob": knob})
+		}
 	case "close":
 		menu.Hide()
 	}

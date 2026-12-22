@@ -1,0 +1,112 @@
+{
+  "version": "3.0.0",
+  "date": "2026-12-22",
+  "de": [
+    "Eine App wählst du jetzt nach Namen aus: alle Apps im Startmenü mit ihrem Symbol, auch Store-Apps und Steam-Spiele, die geöffneten zuerst und ohne Dateipfade. Das gilt für Tasten und für die Lautstärke einer App.",
+    "Tasten öffnen und schließen auch Store-Apps und holen eine geöffnete App nach vorn.",
+    "Die Bildschirmhelligkeit funktioniert jetzt auch bei Bildschirmen, die sich nicht steuern lassen, etwa virtuellen: WeeJ dunkelt das Bild ab.",
+    "Das Update-Fenster zeigt immer, was neu ist: vor dem Update, während der Installation und nach einem automatischen Update mit einem Klick auf die Mitteilung.",
+    "Ein SMC-Mixer auf Automatisch nutzt den Mixer selbst statt des Anschlusses einer Bluetooth-Brücke.",
+    "Ein importiertes Profil, dessen Name schon vergeben ist, bekommt eine Nummer.",
+    "In einer Betaversion hat Info den Schalter „Nach Betaversionen suchen“."
+  ],
+  "en": [
+    "You now choose an app by name: every app in your Start menu with its icon, Store apps and Steam games included, the open ones first and no file paths. This goes for buttons and for an app’s volume.",
+    "Buttons open and close Store apps too, and bring an app that is already open to the front.",
+    "Screen brightness now works on screens that can’t be controlled too, such as virtual ones: WeeJ dims the picture.",
+    "The update screen always shows what’s new: before an update, while it installs, and after an automatic one with a click on the notification.",
+    "An SMC-Mixer on Automatic uses the mixer itself instead of a Bluetooth bridge’s port.",
+    "An imported profile whose name is already taken gets a number.",
+    "In a beta, About has a Check for beta releases switch."
+  ],
+  "es": [
+    "Ahora eliges una app por su nombre: todas las del menú Inicio con su icono, incluidas las de la Store y los juegos de Steam, primero las abiertas y sin rutas de archivos. Sirve para los botones y para el volumen de una app.",
+    "Los botones también abren y cierran apps de la Store, y traen al frente una app que ya está abierta.",
+    "El brillo ahora funciona también en pantallas que no se pueden controlar, como las virtuales: WeeJ oscurece la imagen.",
+    "La ventana de actualización siempre muestra las novedades: antes de actualizar, mientras se instala y, tras una actualización automática, al hacer clic en el aviso.",
+    "Un SMC-Mixer en Automático usa el propio mezclador en lugar del puerto de un puente Bluetooth.",
+    "Un perfil importado cuyo nombre ya existe recibe un número.",
+    "En una beta, Acerca de tiene el interruptor Buscar versiones beta."
+  ],
+  "fr": [
+    "Vous choisissez maintenant une app par son nom : toutes celles du menu Démarrer avec leur icône, apps du Store et jeux Steam compris, les apps ouvertes en premier et sans chemins de fichiers. Cela vaut pour les boutons et pour le volume d’une app.",
+    "Les boutons ouvrent et ferment aussi les apps du Store, et ramènent au premier plan une app déjà ouverte.",
+    "La luminosité fonctionne maintenant aussi sur les écrans impossibles à contrôler, comme les écrans virtuels : WeeJ assombrit l’image.",
+    "La fenêtre de mise à jour montre toujours les nouveautés : avant la mise à jour, pendant l’installation et, après une mise à jour automatique, en cliquant sur la notification.",
+    "Un SMC-Mixer réglé sur Automatique utilise le mixeur lui-même au lieu du port d’un pont Bluetooth.",
+    "Un profil importé dont le nom est déjà pris reçoit un numéro.",
+    "Dans une bêta, À propos propose l’option Rechercher les versions bêta."
+  ],
+  "it": [
+    "Ora scegli un’app per nome: tutte quelle del menu Start con la loro icona, comprese le app dello Store e i giochi di Steam, prima quelle aperte e senza percorsi di file. Vale per i pulsanti e per il volume di un’app.",
+    "I pulsanti aprono e chiudono anche le app dello Store, e portano in primo piano un’app già aperta.",
+    "La luminosità ora funziona anche sugli schermi che non si possono controllare, come quelli virtuali: WeeJ scurisce l’immagine.",
+    "La finestra di aggiornamento mostra sempre le novità: prima di aggiornare, durante l’installazione e, dopo un aggiornamento automatico, con un clic sulla notifica.",
+    "Un SMC-Mixer su Automatica usa il mixer stesso invece della porta di un ponte Bluetooth.",
+    "Un profilo importato il cui nome è già usato riceve un numero.",
+    "In una beta, Informazioni ha l’interruttore Cerca versioni beta."
+  ],
+  "ja": [
+    "アプリを名前で選べるようになりました。スタートメニューのすべてのアプリが、ストアアプリや Steam のゲームも含めてアイコン付きで表示されます。開いているアプリが先に並び、ファイルのパスは出ません。ボタンにもアプリの音量にも使えます。",
+    "ボタンでストアアプリも開いたり閉じたりでき、すでに開いているアプリは前面に出ます。",
+    "仮想画面など、制御できない画面でも明るさを変えられるようになりました。WeeJ が画面を暗くします。",
+    "アップデート画面にいつも新しい内容が表示されます。アップデートの前、インストール中、そして自動アップデートの後は通知をクリックすると確認できます。",
+    "自動に設定した SMC-Mixer は、Bluetooth ブリッジのポートではなくミキサー本体を使います。",
+    "読み込んだプロファイルの名前がすでに使われている場合は、番号が付きます。",
+    "ベータ版では、「このアプリについて」に「ベータ版を確認」のスイッチがあります。"
+  ],
+  "ko": [
+    "이제 앱을 이름으로 고릅니다. 시작 메뉴의 모든 앱이 스토어 앱과 Steam 게임까지 아이콘과 함께 나오고, 열려 있는 앱이 먼저 나오며 파일 경로는 보이지 않습니다. 버튼과 앱 음량에 모두 적용됩니다.",
+    "버튼으로 스토어 앱도 열고 닫을 수 있으며, 이미 열려 있는 앱은 앞으로 가져옵니다.",
+    "이제 가상 화면처럼 제어할 수 없는 화면에서도 밝기를 조절할 수 있습니다. WeeJ가 화면을 어둡게 합니다.",
+    "업데이트 창에 항상 새로운 내용이 표시됩니다. 업데이트 전과 설치 중에 보이고, 자동 업데이트 후에는 알림을 클릭하면 볼 수 있습니다.",
+    "자동으로 설정한 SMC-Mixer는 블루투스 브리지의 포트 대신 믹서 자체를 사용합니다.",
+    "가져온 프로필의 이름이 이미 있으면 번호가 붙습니다.",
+    "베타 버전에서는 정보에 베타 버전 확인 스위치가 있습니다."
+  ],
+  "pl": [
+    "Aplikację wybierasz teraz po nazwie: wszystkie z menu Start z ikonami, także aplikacje ze Sklepu i gry ze Steama, najpierw otwarte i bez ścieżek plików. Dotyczy to przycisków i głośności aplikacji.",
+    "Przyciski otwierają i zamykają też aplikacje ze Sklepu, a już otwartą aplikację przenoszą na wierzch.",
+    "Jasność działa teraz także na ekranach, którymi nie da się sterować, na przykład wirtualnych: WeeJ przyciemnia obraz.",
+    "Okno uaktualnienia zawsze pokazuje nowości: przed uaktualnieniem, podczas instalacji, a po automatycznym uaktualnieniu po kliknięciu powiadomienia.",
+    "SMC-Mixer ustawiony na Automatycznie używa samego miksera zamiast portu mostka Bluetooth.",
+    "Zaimportowany profil, którego nazwa jest już zajęta, dostaje numer.",
+    "W wersji beta karta Informacje ma przełącznik Sprawdzaj wersje beta."
+  ],
+  "pt": [
+    "Agora você escolhe um app pelo nome: todos os do menu Iniciar com o ícone, incluindo apps da Store e jogos da Steam, os abertos primeiro e sem caminhos de arquivos. Vale para os botões e para o volume de um app.",
+    "Os botões também abrem e fecham apps da Store e trazem para a frente um app que já está aberto.",
+    "O brilho agora também funciona em telas que não podem ser controladas, como as virtuais: o WeeJ escurece a imagem.",
+    "A janela de atualização sempre mostra as novidades: antes de atualizar, durante a instalação e, depois de uma atualização automática, ao clicar na notificação.",
+    "Um SMC-Mixer em Automática usa o próprio mixer em vez da porta de uma ponte Bluetooth.",
+    "Um perfil importado cujo nome já está em uso recebe um número.",
+    "Em uma versão beta, Sobre tem a opção Buscar versões beta."
+  ],
+  "ru": [
+    "Теперь приложение выбирается по названию: все приложения из меню «Пуск» со значками, включая приложения из Store и игры Steam, сначала открытые и без путей к файлам. Это работает и для кнопок, и для громкости приложения.",
+    "Кнопки открывают и закрывают и приложения из Store, а уже открытое приложение выводят на передний план.",
+    "Яркость теперь работает и на экранах, которыми нельзя управлять, например виртуальных: WeeJ затемняет изображение.",
+    "Окно обновления всегда показывает, что нового: перед обновлением, во время установки, а после автоматического обновления по щелчку на уведомлении.",
+    "SMC-Mixer в режиме «Автоматически» использует сам микшер, а не порт моста Bluetooth.",
+    "Импортированный профиль, имя которого уже занято, получает номер.",
+    "В бета-версии в разделе «О программе» есть переключатель «Проверять бета-версии»."
+  ],
+  "uk": [
+    "Тепер застосунок вибирається за назвою: усі застосунки з меню «Пуск» зі значками, зокрема застосунки зі Store та ігри Steam, спершу відкриті й без шляхів до файлів. Це працює і для кнопок, і для гучності застосунку.",
+    "Кнопки відкривають і закривають також застосунки зі Store, а вже відкритий застосунок виводять на передній план.",
+    "Яскравість тепер працює і на екранах, якими не можна керувати, наприклад віртуальних: WeeJ затемнює зображення.",
+    "Вікно оновлення завжди показує, що нового: перед оновленням, під час встановлення, а після автоматичного оновлення після клацання сповіщення.",
+    "SMC-Mixer у режимі «Автоматично» використовує сам мікшер, а не порт моста Bluetooth.",
+    "Імпортований профіль, назва якого вже зайнята, отримує номер.",
+    "У бета-версії в розділі «Про застосунок» є перемикач «Перевіряти бета-версії»."
+  ],
+  "zh": [
+    "现在可以按名称选择应用：“开始”菜单中的所有应用都会带图标列出，包括应用商店的应用和 Steam 游戏，已打开的排在最前，不再显示文件路径。按钮和应用音量都适用。",
+    "按钮也能打开和关闭应用商店的应用，并把已打开的应用切换到最前面。",
+    "无法控制的屏幕（例如虚拟屏幕）现在也能调节亮度：WeeJ 会调暗画面。",
+    "更新窗口始终显示新内容：更新前、安装过程中，以及自动更新后点按通知时。",
+    "设为“自动”的 SMC-Mixer 会使用混音器本身，而不是蓝牙桥接器的端口。",
+    "如果导入的配置方案名称已被使用，会自动加上编号。",
+    "在测试版中，“关于”里有“检查测试版”开关。"
+  ]
+}

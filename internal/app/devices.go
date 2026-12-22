@@ -355,11 +355,11 @@ func (app *App) runButtonAction(action core.ButtonAction, r *runner, d core.Devi
 		muted := r.engine.ToggleMute(k, d.EngineSetup())
 		r.midiPort().SetLED(key, muted)
 	}
-	if path, ok := action.OpenApp(); ok && !winui.FocusApp(core.ExeName(path)) {
-		launch(path)
+	if target, ok := action.OpenApp(); ok {
+		app.openApp(target)
 	}
 	if exe, ok := action.CloseApp(); ok {
-		winui.CloseApp(exe)
+		app.closeApp(exe)
 	}
 	if url, ok := action.URL(); ok {
 		openURL(url)
