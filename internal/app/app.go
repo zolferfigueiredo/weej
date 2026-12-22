@@ -74,7 +74,10 @@ type App struct {
 	zoom       Zoom
 
 	tray *winui.Tray
-	hud  *winui.HUD
+	// balloonClick is what a click on the last notification does. Main loop.
+	balloonClick func()
+	hud          *winui.HUD
+	shades       *winui.Shades
 
 	faceMu    sync.Mutex
 	faceFont  *parsedFont
@@ -91,6 +94,16 @@ type App struct {
 	installed     map[string]string
 	installedAt   time.Time
 	installedBusy bool
+	// startApps is the Start menu's apps as of startAt; startBusy while they are being read, with
+	// what waits for them in startThen.
+	startApps []core.AppEntry
+	startAt   time.Time
+	startBusy bool
+	startThen []func()
+
+	// startIcons is each of startApps' icons, by ID, "" for one with none.
+	startIconMu sync.Mutex
+	startIcons  map[string]string
 
 	settingsWin        *web.Window
 	settingsPendingTab string
@@ -102,7 +115,7 @@ type App struct {
 	jobMenuHiddenAt time.Time
 
 	updateWin   *web.Window
-	askWin      *web.Window // the question before an update, with what's new
+	askWin      *web.Window // the question before an update or what's new after one
 	checking    bool
 	installing  bool
 	installStep updater.Step
@@ -168,6 +181,7 @@ func Main(args []string) int {
 		appIcon:           map[string]string{},
 		exeIcons:          map[exeIconKey]*image.NRGBA{},
 		appMissAt:         map[string]time.Time{},
+		startIcons:        map[string]string{},
 	}
 
 	defer app.changes.Close()

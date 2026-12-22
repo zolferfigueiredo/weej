@@ -305,6 +305,29 @@ const MOCK_ACTION_GLYPHS = {
   "mute:": "speakerMuted",
 };
 
+const MOCK_APPS = [
+  ["Audacity", "audacity.exe"],
+  ["Calculator", "calculatorapp.exe"],
+  ["Counter-Strike 2", "cs2.exe"],
+  ["Discord", "discord.exe"],
+  ["Google Chrome", "chrome.exe"],
+  ["Microsoft Teams", "ms-teams.exe"],
+  ["OBS Studio", "obs64.exe"],
+  ["Pok\u00e9mon TCG Live", ""],
+  ["R.E.P.O.", "repo.exe"],
+  ["Settings", "systemsettings.exe"],
+  ["Spotify", "spotify.exe"],
+  ["Steam", "steam.exe"],
+  ["The Witness and Other Games With a Name Much Too Long to Fit on One Line of This List", "witness.exe"],
+  ["Visual Studio Code", "code.exe"],
+  ["VLC media player", "vlc.exe"],
+  ["WhatsApp", "whatsapp.root.exe"],
+].map(([name, exe]) => ({ id: name, name, exe, open: `shell:AppsFolder\\Mock!${name}` }));
+
+function mockAppPicked(knob, app) {
+  return { type: "appPicked", knob, entry: { section: "apps", job: { kind: "app", exe: app.exe }, title: app.name, short: app.name, icon: mockJobIcon("app") } };
+}
+
 let mockGlyphs = null;
 
 function loadMockGlyphs() {
@@ -334,12 +357,21 @@ function mockJobIcon(kind) {
 const MOCK_EN_STRINGS = {
   about: "About WeeJ",
   add_profile: "Add a profile",
+  "apps.all": "All apps",
+  "apps.browse": "Browse for a file...",
+  "apps.choose": "Choose an app",
+  "apps.loading": "Finding your apps...",
+  "apps.none": "No app matches",
+  "apps.none_volume": "An app that isn't listed shows up here once it plays a sound.",
+  "apps.running": "Running now",
+  "apps.search": "Search apps",
   apply: "Apply",
   auto: "Check automatically",
   available: "WeeJ {version} is available",
   calibrate: "Calibrate",
   cancel: "Cancel",
   check: "Check for updates...",
+  check_betas: "Check for beta releases",
   check_connection: "Check your connection and try again.",
   check_failed: "Couldn't check for updates",
   checking_download: "Checking the download...",
@@ -685,6 +717,8 @@ function mockSettingsInit(enStrings) {
     language: "en",
     login: false,
     loginAvailable: true,
+    beta: new URLSearchParams(location.search).has("beta"),
+    checkBetas: true,
     settings: { version: 2, devices, added: devices.length, hideTrayIcon: false, showProfileList: true, language: "en", updateEvery: 604800, installUpdates: true },
     catalog,
     actionIcons: Object.fromEntries(Object.entries(MOCK_ACTION_GLYPHS).map(([action, glyph]) => [action, mockGlyph(glyph)])),
@@ -831,13 +865,20 @@ function startSettingsMock(post, enStrings) {
           });
         }, 100);
         break;
+      case "openApps":
+        setTimeout(() => post({ type: "apps", apps: MOCK_APPS, open: ["chrome.exe", "discord.exe"], playing: ["spotify.exe"] }), 300);
+        setTimeout(() => post({ type: "appIcons", icons: Object.fromEntries(MOCK_APPS.map((a) => [a.id, mockJobIcon("app")])) }), 600);
+        break;
+      case "appChosen": {
+        const app = MOCK_APPS.find((a) => a.exe === msg.exe);
+        if (app) post(mockAppPicked(msg.knob, app));
+        break;
+      }
       case "pickApp":
         setTimeout(() => {
-          post({
-            type: "appPicked",
-            knob: msg.knob,
-            entry: { section: "apps", job: { kind: "app", exe: "vlc.exe" }, title: "VLC", short: "VLC", icon: mockJobIcon("app") },
-          });
+          const app = MOCK_APPS.find((a) => a.exe === "vlc.exe");
+          if (msg.mode === "volume") post(mockAppPicked(msg.knob, app));
+          else post({ type: "buttonAppPicked", button: msg.button, mode: msg.mode, path: "C:\\VLC\\vlc.exe", exe: app.exe, name: app.name });
         }, 200);
         break;
       case "importProfile": {
@@ -853,6 +894,9 @@ function startSettingsMock(post, enStrings) {
         break;
       case "setChangeLog":
         post({ type: "changeLog", on: msg.on });
+        break;
+      case "setCheckBetas":
+        post({ type: "checkBetas", on: msg.on });
         break;
       case "key": {
         const hasMod = msg.ctrl || msg.alt;
@@ -925,37 +969,33 @@ function startJobsMock(post, enStrings) {
   };
 }
 
+const MOCK_NOTES = [
+  { version: "1.0.1", date: "2026-12-21", lines: ["Before you update, WeeJ now shows what’s new in every version since yours."] },
+  { version: "1.0.0", date: "2026-11-13", lines: ["Turning a knob shows the level on the screen it controls.", "Profiles switch with a shortcut from any app."] },
+];
+
 function startUpdateMock(post, enStrings) {
   const T = (key, vars) => applyVars(enStrings[key] || key, vars);
   const progress = () => {
-    post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("downloading", { version: "1.0.1" }), done: false });
+    post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("downloading", { version: "1.0.1" }), notes: MOCK_NOTES, done: false });
     setTimeout(() => {
-      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installing"), done: false });
+      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installing"), notes: MOCK_NOTES, done: false });
     }, 1500);
     setTimeout(() => {
-      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installed", { version: "1.0.1" }), done: true });
+      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installed", { version: "1.0.1" }), notes: MOCK_NOTES, done: true });
     }, 3000);
   };
-  // ?ask first asks, above the notes of two versions, as Check for updates does.
-  const ask = new URLSearchParams(location.search).has("ask");
+  // ?ask first asks, above the notes of two versions, as Check for updates does. ?updated is what a
+  // click on the notification after an update opens.
+  const params = new URLSearchParams(location.search);
   return (msg) => {
     switch (msg.type) {
       case "ready": {
         const init = { type: "init", lang: "en", strings: enStrings, theme: { dark: mockDark(), accent: "#0078d4" }, icon: MOCK_APP_ICON };
-        if (!ask) {
-          post(init);
-          progress();
-          break;
-        }
-        init.ask = {
-          version: "1.0.1",
-          installed: "0.9.0",
-          notes: [
-            { version: "1.0.1", date: "2026-12-21", lines: ["Before you update, WeeJ now shows what’s new in every version since yours."] },
-            { version: "1.0.0", date: "2026-11-13", lines: ["Turning a knob shows the level on the screen it controls.", "Profiles switch with a shortcut from any app."] },
-          ],
-        };
+        if (params.has("ask")) init.ask = { version: "1.0.1", installed: "0.9.0", notes: MOCK_NOTES };
+        if (params.has("updated")) init.updated = { version: "1.0.1", notes: MOCK_NOTES };
         post(init);
+        if (!init.ask && !init.updated) progress();
         break;
       }
       case "update":

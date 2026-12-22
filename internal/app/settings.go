@@ -108,6 +108,7 @@ func (app *App) onSettingsMessage(data []byte) {
 	case "ready":
 		app.sendSettingsInit()
 		app.loop.Invoke(app.prepareJobMenu)
+		app.refreshStartApps(app.sendButtonAppNames)
 	case "save":
 		app.handleSettingsSave(data)
 	case "setDevice":
@@ -130,6 +131,10 @@ func (app *App) onSettingsMessage(data []byte) {
 		app.loop.Invoke(func() { app.wizardOp(msg.Op) })
 	case "openJobMenu":
 		app.loop.Invoke(func() { app.openJobMenu(data) })
+	case "openApps":
+		app.loop.Invoke(app.openAppPicker)
+	case "appChosen":
+		app.handleAppChosen(data)
 	case "pickApp":
 		app.loop.Invoke(func() { app.handleSettingsPickApp(data) })
 	case "importProfile":
@@ -150,6 +155,12 @@ func (app *App) onSettingsMessage(data []byte) {
 		}
 		_ = json.Unmarshal(data, &msg)
 		app.setChangeLog(msg.On)
+	case "setCheckBetas":
+		var msg struct {
+			On bool `json:"on"`
+		}
+		_ = json.Unmarshal(data, &msg)
+		app.setCheckBetas(msg.On)
 	case "openChangeFolder":
 		app.openChangeFolder()
 	case "record":
@@ -225,9 +236,11 @@ func (app *App) sendSettingsInit() {
 	payload["loginAvailable"] = sys.IsInstalledCopy(app.self)
 	payload["changeLog"] = app.changes.On()
 	payload["beta"] = core.IsBeta(core.AppVersion)
+	payload["checkBetas"] = s.CheckBetas
 	payload["settings"] = settingsJSON(s)
 	payload["catalog"] = app.buildCatalog(s.Devices)
 	payload["actionIcons"] = app.actionIcons()
+	payload["appNames"] = app.buttonAppNames(s.Devices)
 	payload["labels"] = app.shortcutLabels(s)
 	payload["nightLightExperimental"] = true
 	payload["status"] = status
@@ -397,23 +410,12 @@ func (app *App) handleSettingsPickApp(data []byte) {
 	app.appPath[exe] = path
 	app.appCacheMu.Unlock()
 
-	name := app.resolveApp(exe)
-	if msg.Button != nil {
-		if win := app.settingsWin; win != nil {
-			win.Send(map[string]any{"type": "buttonAppPicked", "button": *msg.Button, "mode": msg.Mode, "path": path, "exe": exe, "name": name})
-		}
+	if msg.Button == nil {
+		app.sendAppPicked(msg.Knob, exe)
 		return
 	}
-	job := core.Job{Kind: core.JobApp, Exe: exe}
-	entry := catalogEntry{
-		Section: sectionName(job.Section()),
-		Job:     job,
-		Title:   name,
-		Short:   name,
-		Icon:    app.appIconDataURLFor(exe),
-	}
 	if win := app.settingsWin; win != nil {
-		win.Send(map[string]any{"type": "appPicked", "knob": msg.Knob, "entry": entry})
+		win.Send(map[string]any{"type": "buttonAppPicked", "button": *msg.Button, "mode": msg.Mode, "path": path, "exe": exe, "name": app.resolveApp(exe)})
 	}
 }
 

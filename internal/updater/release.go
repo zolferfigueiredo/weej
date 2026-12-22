@@ -24,13 +24,13 @@ type Release struct {
 	Notes   []map[string]json.RawMessage
 }
 
-// Check reads the newest release's latest.json. A pre-release is never GitHub's latest, so a beta
-// finds the newest release in the list of them, the next beta or the release after it.
-func Check(ctx context.Context, site string) (Release, error) {
+// Check reads the newest release's latest.json. A pre-release is never GitHub's latest, so with betas
+// it finds the newest release in the list of them, the next beta or the release after it.
+func Check(ctx context.Context, site string, betas bool) (Release, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	if site == DefaultSite && core.IsBeta(core.AppVersion) {
+	if site == DefaultSite && betas {
 		list, err := fetch(ctx, releasesAPI)
 		if err != nil {
 			return Release{}, err

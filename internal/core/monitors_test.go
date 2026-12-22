@@ -32,3 +32,15 @@ func TestScreenCountIsTheScreensThere(t *testing.T) {
 		t.Errorf("ScreenCount(1, screen 3 in use) = %d, want 3", got)
 	}
 }
+
+// Full brightness must leave no shade, and the bottom of the knob must never black the screen out.
+func TestShadeAlpha(t *testing.T) {
+	for _, c := range []struct {
+		percent int
+		want    uint8
+	}{{100, 0}, {120, 0}, {50, 108}, {0, 217}, {-5, 217}} {
+		if got := ShadeAlpha(c.percent); got != c.want {
+			t.Errorf("ShadeAlpha(%d) = %d, want %d", c.percent, got, c.want)
+		}
+	}
+}
