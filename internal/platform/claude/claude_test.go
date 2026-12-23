@@ -55,3 +55,31 @@ func TestIsClaude(t *testing.T) {
 		}
 	}
 }
+
+func TestCardWithoutKeys(t *testing.T) {
+	deny, once, always := button{name: "Deny"}, button{name: "Allow once"}, button{name: "Always allow"}
+	denyKey, onceKey := button{name: "Deny", keys: "Escape"}, button{name: "Allow once", keys: "Control+Enter"}
+	other := button{name: "Search", keys: "Control+k"}
+	for _, c := range []struct {
+		name    string
+		buttons []button
+		want    card
+	}{
+		{"folder, Always allow is the main one", []button{other, deny, once, always}, card{deny: 1, allow: 2, always: 3}},
+		{"Allow once is the main one", []button{deny, always, once, other}, card{deny: 0, allow: 2, always: 1}},
+		{"no Always allow", []button{deny, once}, card{deny: 0, allow: 1, always: -1}},
+		{"German", []button{{name: "Ablehnen"}, {name: "Einmal erlauben"}, {name: "Immer erlauben"}}, card{deny: 0, allow: 1, always: 2}},
+		{"one that takes keys", []button{denyKey, onceKey}, noCard},
+		{"one kept for the mouse: only Deny has a key", []button{denyKey, once}, noCard},
+		{"one with keys, then one without", []button{denyKey, onceKey, deny, once}, card{deny: 2, allow: 3, always: -1}},
+		{"one without keys, then one with", []button{deny, once, denyKey, always, onceKey}, card{deny: 0, allow: 1, always: -1}},
+		{"two without keys", []button{deny, once, deny, once}, noCard},
+		{"no Deny", []button{once}, noCard},
+		{"no Allow once", []button{deny, always}, noCard},
+		{"none", nil, noCard},
+	} {
+		if got := cardWithoutKeys(c.buttons); got != c.want {
+			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
