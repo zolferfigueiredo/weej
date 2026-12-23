@@ -1,0 +1,16 @@
+{
+  "version": "2.8.0",
+  "date": "2026-12-21",
+  "de": ["Bevor du aktualisierst, zeigt WeeJ jetzt, was in jeder Version seit deiner neu ist."],
+  "en": ["Before you update, WeeJ now shows what’s new in every version since yours."],
+  "es": ["Antes de actualizar, WeeJ ahora muestra las novedades de cada versión desde la tuya."],
+  "fr": ["Avant la mise à jour, WeeJ affiche désormais les nouveautés de chaque version depuis la vôtre."],
+  "it": ["Prima di aggiornare, WeeJ ora mostra le novità di ogni versione successiva alla tua."],
+  "ja": ["WeeJ はアップデートの前に、お使いのバージョン以降の各バージョンの新しい内容を表示するようになりました。"],
+  "ko": ["이제 업데이트하기 전에 사용 중인 버전 이후 모든 버전의 새로운 내용을 보여 줍니다."],
+  "pl": ["Przed uaktualnieniem WeeJ pokazuje teraz nowości w każdej wersji od tej, którą masz."],
+  "pt": ["Antes de atualizar, o WeeJ agora mostra as novidades de cada versão desde a sua."],
+  "ru": ["Перед обновлением WeeJ теперь показывает, что нового в каждой версии после вашей."],
+  "uk": ["Перед оновленням WeeJ тепер показує, що нового в кожній версії після вашої."],
+  "zh": ["现在，更新前 WeeJ 会列出你当前版本之后每个版本的新内容。"]
+}

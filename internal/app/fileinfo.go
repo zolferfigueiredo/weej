@@ -205,29 +205,10 @@ func uninstallExes(add func(path string)) {
 // where a game's exe is, often a few folders down (common\Counter-Strike Global Offensive\game\
 // bin\win64\cs2.exe).
 func steamExes(add func(path string)) {
-	k, err := registry.OpenKey(registry.CURRENT_USER, `Software\Valve\Steam`, registry.QUERY_VALUE)
-	if err != nil {
-		return
-	}
-	steam, _, err := k.GetStringValue("SteamPath")
-	k.Close()
-	if err != nil || steam == "" {
-		return
-	}
-	steam = filepath.Clean(steam)
-	walkExes(steam, 3, "steamapps", add)
-
-	libraries := []string{steam}
-	if vdf, err := os.ReadFile(filepath.Join(steam, "steamapps", "libraryfolders.vdf")); err == nil {
-		libraries = append(libraries, core.SteamLibraries(string(vdf))...)
-	}
-	seen := map[string]bool{}
-	for _, lib := range libraries {
-		lib = filepath.Clean(lib)
-		if seen[strings.ToLower(lib)] {
-			continue
+	for i, lib := range steamLibraries() {
+		if i == 0 {
+			walkExes(lib, 3, "steamapps", add)
 		}
-		seen[strings.ToLower(lib)] = true
 		walkExes(filepath.Join(lib, "steamapps", "common"), 4, "", add)
 	}
 }

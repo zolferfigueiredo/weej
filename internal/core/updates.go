@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -63,7 +64,44 @@ func numericCompare(a, b string) int {
 	}
 }
 
-func IsNewer(remote, local string) bool { return numericCompare(remote, local) > 0 }
+// IsNewer compares versions where past a "-" is a beta of the version before it: 2.7.0-beta.1,
+// then 2.7.0-beta.2, then 2.7.0.
+func IsNewer(remote, local string) bool {
+	r, rBeta, _ := strings.Cut(remote, "-")
+	l, lBeta, _ := strings.Cut(local, "-")
+	if c := numericCompare(r, l); c != 0 {
+		return c > 0
+	}
+	switch {
+	case rBeta == "" || lBeta == "":
+		return rBeta == "" && lBeta != ""
+	default:
+		return numericCompare(rBeta, lBeta) > 0
+	}
+}
+
+func IsBeta(version string) bool { return strings.Contains(version, "-") }
+
+// NewestRelease is the newest version in GitHub's list of releases, betas among them, drafts not.
+func NewestRelease(data []byte) (string, error) {
+	var list []struct {
+		Tag   string `json:"tag_name"`
+		Draft bool   `json:"draft"`
+	}
+	if err := json.Unmarshal(data, &list); err != nil {
+		return "", fmt.Errorf("core: releases: %w", err)
+	}
+	newest := ""
+	for _, r := range list {
+		if v := ReleaseVersion(r.Tag); !r.Draft && v != "" && (newest == "" || IsNewer(v, newest)) {
+			newest = v
+		}
+	}
+	if newest == "" {
+		return "", errors.New("core: releases: none published")
+	}
+	return newest, nil
+}
 
 func ReleaseVersion(tag string) string {
 	if strings.HasPrefix(tag, "v") {
@@ -100,6 +138,8 @@ func IsDue(every int, last, now time.Time) bool {
 type Feed struct {
 	Version string
 	SHA256  map[string]string
+	// Notes are release-notes/<version>.json of every version, as the release gathers them.
+	Notes []map[string]json.RawMessage
 }
 
 func ParseFeed(data []byte) (Feed, error) {
@@ -122,7 +162,53 @@ func ParseFeed(data []byte) (Feed, error) {
 			feed.SHA256 = sums
 		}
 	}
+	// A release from before the notes has none, and the update question then shows none.
+	_ = json.Unmarshal(raw["notes"], &feed.Notes)
 	return feed, nil
+}
+
+type ReleaseNote struct {
+	Version string   `json:"version"`
+	Date    string   `json:"date,omitempty"`
+	Lines   []string `json:"lines"`
+}
+
+// ReleaseNotes are the notes of the versions after installed up to latest, newest first, in
+// language, else in English.
+func ReleaseNotes(notes []map[string]json.RawMessage, installed, latest, language string) []ReleaseNote {
+	var out []ReleaseNote
+	for _, n := range notes {
+		var note ReleaseNote
+		if json.Unmarshal(n["version"], &note.Version) != nil || !IsNewer(note.Version, installed) || IsNewer(note.Version, latest) {
+			continue
+		}
+		_ = json.Unmarshal(n["date"], &note.Date)
+		if json.Unmarshal(n[language], &note.Lines) != nil || len(note.Lines) == 0 {
+			if json.Unmarshal(n["en"], &note.Lines) != nil || len(note.Lines) == 0 {
+				continue
+			}
+		}
+		out = append(out, note)
+	}
+	slices.SortFunc(out, func(a, b ReleaseNote) int {
+		switch {
+		case IsNewer(a.Version, b.Version):
+			return -1
+		case IsNewer(b.Version, a.Version):
+			return 1
+		}
+		return 0
+	})
+	return out
+}
+
+// UpdateNotes are the notes WeeJ shows once it has updated itself to version to: those since from, or
+// only to's own when from is empty, as 2.8.0 and before never wrote down which version they were. A
+// release leaves out the betas before it, whose changes its own notes tell.
+func UpdateNotes(notes []map[string]json.RawMessage, from, to, language string) []ReleaseNote {
+	return slices.DeleteFunc(ReleaseNotes(notes, from, to, language), func(n ReleaseNote) bool {
+		return n.Version != to && (from == "" || IsBeta(n.Version) && !IsBeta(to))
+	})
 }
 
 func CheckSHA256(r io.Reader, hexSum string) error {

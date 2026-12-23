@@ -305,6 +305,29 @@ const MOCK_ACTION_GLYPHS = {
   "mute:": "speakerMuted",
 };
 
+const MOCK_APPS = [
+  ["Audacity", "audacity.exe"],
+  ["Calculator", "calculatorapp.exe"],
+  ["Counter-Strike 2", "cs2.exe"],
+  ["Discord", "discord.exe"],
+  ["Google Chrome", "chrome.exe"],
+  ["Microsoft Teams", "ms-teams.exe"],
+  ["OBS Studio", "obs64.exe"],
+  ["Pok\u00e9mon TCG Live", ""],
+  ["R.E.P.O.", "repo.exe"],
+  ["Settings", "systemsettings.exe"],
+  ["Spotify", "spotify.exe"],
+  ["Steam", "steam.exe"],
+  ["The Witness and Other Games With a Name Much Too Long to Fit on One Line of This List", "witness.exe"],
+  ["Visual Studio Code", "code.exe"],
+  ["VLC media player", "vlc.exe"],
+  ["WhatsApp", "whatsapp.root.exe"],
+].map(([name, exe]) => ({ id: name, name, exe, open: `shell:AppsFolder\\Mock!${name}` }));
+
+function mockAppPicked(knob, app) {
+  return { type: "appPicked", knob, entry: { section: "apps", job: { kind: "app", exe: app.exe }, title: app.name, short: app.name, icon: mockJobIcon("app") } };
+}
+
 let mockGlyphs = null;
 
 function loadMockGlyphs() {
@@ -334,12 +357,21 @@ function mockJobIcon(kind) {
 const MOCK_EN_STRINGS = {
   about: "About WeeJ",
   add_profile: "Add a profile",
+  "apps.all": "All apps",
+  "apps.browse": "Browse for a file...",
+  "apps.choose": "Choose an app",
+  "apps.loading": "Finding your apps...",
+  "apps.none": "No app matches",
+  "apps.none_volume": "An app that isn't listed shows up here once it plays a sound.",
+  "apps.running": "Running now",
+  "apps.search": "Search apps",
   apply: "Apply",
   auto: "Check automatically",
   available: "WeeJ {version} is available",
   calibrate: "Calibrate",
   cancel: "Cancel",
   check: "Check for updates...",
+  check_betas: "Check for beta releases",
   check_connection: "Check your connection and try again.",
   check_failed: "Couldn't check for updates",
   checking_download: "Checking the download...",
@@ -685,6 +717,8 @@ function mockSettingsInit(enStrings) {
     language: "en",
     login: false,
     loginAvailable: true,
+    beta: new URLSearchParams(location.search).has("beta"),
+    checkBetas: true,
     settings: { version: 2, devices, added: devices.length, hideTrayIcon: false, showProfileList: true, language: "en", updateEvery: 604800, installUpdates: true },
     catalog,
     actionIcons: Object.fromEntries(Object.entries(MOCK_ACTION_GLYPHS).map(([action, glyph]) => [action, mockGlyph(glyph)])),
@@ -747,11 +781,14 @@ function startSettingsMock(post, enStrings) {
   let wizard = null;
   let wizardDevice = null;
   const find = (id) => init.settings.devices.find((d) => d.id === id);
-  const saveDevice = (d) => {
+  const saveDevice = (d, fields) => {
     const i = init.settings.devices.findIndex((x) => x.id === d.id);
-    if (i >= 0) init.settings.devices[i] = d;
+    if (i >= 0 && fields) {
+      for (const f of fields) init.settings.devices[i][f] = JSON.parse(JSON.stringify(d[f] ?? null));
+      d = init.settings.devices[i];
+    } else if (i >= 0) init.settings.devices[i] = d;
     else init.settings.devices.push(d);
-    post({ type: "deviceSaved", device: JSON.parse(JSON.stringify(d)) });
+    post({ type: "deviceSaved", device: JSON.parse(JSON.stringify(d)), fields });
   };
   return (msg) => {
     switch (msg.type) {
@@ -768,7 +805,11 @@ function startSettingsMock(post, enStrings) {
         post({ type: "saved", settings: msg.settings });
         break;
       case "setDevice":
-        saveDevice(msg.device);
+        saveDevice(msg.device, msg.fields || []);
+        break;
+      case "checkUpdates":
+        post({ type: "updateBusy", busy: true });
+        setTimeout(() => post({ type: "updateBusy", busy: false }), 1500);
         break;
       case "addDevice": {
         const id = `d${++init.settings.added}`;
@@ -808,9 +849,9 @@ function startSettingsMock(post, enStrings) {
           wizardDevice.controls.forEach((c, k) => {
             if (c.input < 0) c.input = 10 + k;
           });
-          saveDevice(wizardDevice);
+          saveDevice(wizardDevice, ["controls"]);
         }
-        if (msg.op === "finish" || msg.op === "cancel") post({ type: "wizard", device: wizardDevice && wizardDevice.id, end: true });
+        if (msg.op === "finish" || msg.op === "cancel") post({ type: "wizard", device: wizardDevice && wizardDevice.id, end: true, finished: msg.op === "finish" });
         break;
       case "listPorts":
         setTimeout(() => {
@@ -824,13 +865,20 @@ function startSettingsMock(post, enStrings) {
           });
         }, 100);
         break;
+      case "openApps":
+        setTimeout(() => post({ type: "apps", apps: MOCK_APPS, open: ["chrome.exe", "discord.exe"], playing: ["spotify.exe"] }), 300);
+        setTimeout(() => post({ type: "appIcons", icons: Object.fromEntries(MOCK_APPS.map((a) => [a.id, mockJobIcon("app")])) }), 600);
+        break;
+      case "appChosen": {
+        const app = MOCK_APPS.find((a) => a.exe === msg.exe);
+        if (app) post(mockAppPicked(msg.knob, app));
+        break;
+      }
       case "pickApp":
         setTimeout(() => {
-          post({
-            type: "appPicked",
-            knob: msg.knob,
-            entry: { section: "apps", job: { kind: "app", exe: "vlc.exe" }, title: "VLC", short: "VLC", icon: mockJobIcon("app") },
-          });
+          const app = MOCK_APPS.find((a) => a.exe === "vlc.exe");
+          if (msg.mode === "volume") post(mockAppPicked(msg.knob, app));
+          else post({ type: "buttonAppPicked", button: msg.button, mode: msg.mode, path: "C:\\VLC\\vlc.exe", exe: app.exe, name: app.name });
         }, 200);
         break;
       case "importProfile": {
@@ -843,6 +891,12 @@ function startSettingsMock(post, enStrings) {
         break;
       case "setLogin":
         post({ type: "login", on: msg.on });
+        break;
+      case "setChangeLog":
+        post({ type: "changeLog", on: msg.on });
+        break;
+      case "setCheckBetas":
+        post({ type: "checkBetas", on: msg.on });
         break;
       case "key": {
         const hasMod = msg.ctrl || msg.alt;
@@ -915,19 +969,37 @@ function startJobsMock(post, enStrings) {
   };
 }
 
+const MOCK_NOTES = [
+  { version: "1.0.1", date: "2026-12-21", lines: ["Before you update, WeeJ now shows what’s new in every version since yours."] },
+  { version: "1.0.0", date: "2026-11-13", lines: ["Turning a knob shows the level on the screen it controls.", "Profiles switch with a shortcut from any app."] },
+];
+
 function startUpdateMock(post, enStrings) {
   const T = (key, vars) => applyVars(enStrings[key] || key, vars);
+  const progress = () => {
+    post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("downloading", { version: "1.0.1" }), notes: MOCK_NOTES, done: false });
+    setTimeout(() => {
+      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installing"), notes: MOCK_NOTES, done: false });
+    }, 1500);
+    setTimeout(() => {
+      post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installed", { version: "1.0.1" }), notes: MOCK_NOTES, done: true });
+    }, 3000);
+  };
+  // ?ask first asks, above the notes of two versions, as Check for updates does. ?updated is what a
+  // click on the notification after an update opens.
+  const params = new URLSearchParams(location.search);
   return (msg) => {
     switch (msg.type) {
-      case "ready":
-        post({ type: "init", lang: "en", strings: enStrings, theme: { dark: false, accent: "#0078d4" }, icon: MOCK_APP_ICON });
-        post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("downloading", { version: "1.0.1" }), done: false });
-        setTimeout(() => {
-          post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installing"), done: false });
-        }, 1500);
-        setTimeout(() => {
-          post({ type: "update", heading: T("updating_to", { version: "1.0.1" }), status: T("installed", { version: "1.0.1" }), done: true });
-        }, 3000);
+      case "ready": {
+        const init = { type: "init", lang: "en", strings: enStrings, theme: { dark: mockDark(), accent: "#0078d4" }, icon: MOCK_APP_ICON };
+        if (params.has("ask")) init.ask = { version: "1.0.1", installed: "0.9.0", notes: MOCK_NOTES };
+        if (params.has("updated")) init.updated = { version: "1.0.1", notes: MOCK_NOTES };
+        post(init);
+        if (!init.ask && !init.updated) progress();
+        break;
+      }
+      case "update":
+        progress();
         break;
     }
   };

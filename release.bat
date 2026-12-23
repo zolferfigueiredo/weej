@@ -1,5 +1,5 @@
 @echo off
-rem Set AppVersion in internal\core\version.go first. Tags the current commit and pushes it;
+rem Set AppVersion in internal\core\version.go and write its notes in release-notes first. Tags the current commit and pushes it;
 rem .github\workflows\release.yml builds the exe, zip and installer and publishes the GitHub release.
 rem Merging a new AppVersion to main already releases it, so this is for releasing by hand.
 setlocal EnableDelayedExpansion
@@ -13,6 +13,12 @@ if not "%VERSION%"=="" goto have_version
 echo Couldn't read AppVersion from internal\core\version.go.
 exit /b 1
 :have_version
+
+rem What changed, one list of lines per language: the app shows it before it updates, and the release shows the English.
+if exist "release-notes\%VERSION%.json" goto have_notes
+echo release-notes\%VERSION%.json is missing: what changed in %VERSION%, in every language.
+exit /b 1
+:have_notes
 
 set "BRANCH="
 for /f "delims=" %%b in ('git symbolic-ref --short HEAD 2^>nul') do set "BRANCH=%%b"

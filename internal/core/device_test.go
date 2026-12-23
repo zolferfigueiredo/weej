@@ -7,6 +7,22 @@ import (
 	"testing"
 )
 
+func TestWithFieldsTakesOnlyTheFieldsNamed(t *testing.T) {
+	saved := NewDevice("d1", "Desk", DeviceDIY, 2, 0, 0, "Default")
+	draft := saved
+	draft.View, draft.Name, draft.Active = ViewList, "Renamed", 1
+	draft.Profiles = append(slices.Clone(saved.Profiles), DeviceProfile{Name: "Unapplied"})
+	draft.Layout = [][]int{{1, 0}}
+
+	got := saved.WithFields(draft, []string{"view"})
+	if got.View != ViewList {
+		t.Errorf("view = %q, want list", got.View)
+	}
+	if got.Name != "Desk" || got.Active != 0 || len(got.Profiles) != 1 || !reflect.DeepEqual(got.Layout, saved.Layout) {
+		t.Errorf("WithFields(view) took more than the view: %+v", got)
+	}
+}
+
 func TestNewDeviceLaysOutItsControls(t *testing.T) {
 	d := NewDevice("d1", "Desk", DeviceDIY, 2, 1, 2, "Default")
 	kinds := []ControlKind{KindKnob, KindKnob, KindFader, KindButton, KindButton}
@@ -61,8 +77,10 @@ type recordedApply struct {
 
 type recordApplier struct{ calls []recordedApply }
 
-func (r *recordApplier) Apply(job Job, u float64) { r.calls = append(r.calls, recordedApply{job, u}) }
-func (r *recordApplier) HUD(Job, float64)         {}
+func (r *recordApplier) Apply(job Job, u float64)  { r.calls = append(r.calls, recordedApply{job, u}) }
+func (r *recordApplier) HUD(Job, float64)          {}
+func (r *recordApplier) Display(Job) string        { return "" }
+func (r *recordApplier) Level(Job) (float64, bool) { return 0, false }
 
 func TestEngineSetupFeedsTheEngineByControl(t *testing.T) {
 	master := Job{Kind: JobMaster}
@@ -103,6 +121,7 @@ func boardFixture() Settings {
 	s.Devices = []Device{diy, smc}
 	s.Added = 3
 	s.Language, s.ShowProfiles, s.InstallUpdates = "it", false, false
+	s.UpdatedTo, s.UpdatedFrom = "3.0.0", "2.8.0"
 	return s
 }
 
@@ -112,6 +131,21 @@ func TestSettingsInstallUpdatesUnlessTurnedOff(t *testing.T) {
 	}
 	if s := DecodeSettings([]byte(`{"version":2,"installUpdates":false}`), "Default"); s.InstallUpdates {
 		t.Error("installUpdates false read as on")
+	}
+}
+
+func TestSettingsChangeLogIsOffUntilTurnedOn(t *testing.T) {
+	if s := DecodeSettings([]byte(`{"version":2}`), "Default"); s.ChangeLog {
+		t.Error("a file without changeLog has it on, want it off")
+	}
+	on := DefaultSettings()
+	on.ChangeLog = true
+	data, err := EncodeSettings(on)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := DecodeSettings(data, "Default"); !s.ChangeLog {
+		t.Error("changeLog true read back as off")
 	}
 }
 
@@ -179,5 +213,35 @@ func TestRawAtIsNormalizeTheOtherWayRound(t *testing.T) {
 				t.Errorf("control %d at %v reads %d, want %d", k, u, got, want)
 			}
 		}
+	}
+}
+
+func TestSettingsChecksBetasOnlyInABeta(t *testing.T) {
+	s := DecodeSettings([]byte(`{"version":2}`), "Default")
+	if !s.ChecksBetas("3.1.0-beta.1") {
+		t.Error("a beta doesn't look for betas, want it to until turned off")
+	}
+	if s.ChecksBetas("3.1.0") {
+		t.Error("a release looks for betas")
+	}
+	s.CheckBetas = false
+	data, err := EncodeSettings(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := DecodeSettings(data, "Default"); s.ChecksBetas("3.1.0-beta.1") {
+		t.Error("checkBetas false read back as on")
+	}
+}
+
+// Back on a release the switch is forgotten, so the next beta starts with it on.
+func TestSettingsForRelease(t *testing.T) {
+	off := DefaultSettings()
+	off.CheckBetas = false
+	if got := off.ForVersion("3.1.0-beta.2"); got.CheckBetas {
+		t.Error("a beta turned the switch back on")
+	}
+	if got := off.ForVersion("3.1.0"); !got.CheckBetas {
+		t.Error("a release kept the switch off")
 	}
 }

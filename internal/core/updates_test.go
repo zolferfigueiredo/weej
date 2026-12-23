@@ -1,6 +1,8 @@
 package core
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -25,11 +27,35 @@ func TestNewerVersion(t *testing.T) {
 		{"1.0.0", "0.9.9", true},
 		{"0.1.2", "0.1.2", false},
 		{"0.1.1", "0.1.2", false},
+		{"2.7.0-beta.2", "2.7.0-beta.1", true},
+		{"2.7.0-beta.10", "2.7.0-beta.9", true},
+		{"2.7.0", "2.7.0-beta.2", true}, // a release beats its betas
+		{"2.7.0-beta.1", "2.7.0", false},
+		{"2.7.0-beta.1", "2.6.9", true},
+		{"2.6.9", "2.7.0-beta.1", false},
 	}
 	for _, c := range cases {
 		if got := IsNewer(c.remote, c.local); got != c.want {
 			t.Errorf("IsNewer(%q, %q) = %v, want %v", c.remote, c.local, got, c.want)
 		}
+	}
+}
+
+func TestNewestReleaseCountsBetasButNotDrafts(t *testing.T) {
+	list := `[
+		{"tag_name": "v2.8.0", "draft": true},
+		{"tag_name": "v2.7.0-beta.2", "draft": false, "prerelease": true},
+		{"tag_name": "v2.7.0-beta.1", "draft": false, "prerelease": true},
+		{"tag_name": "v2.5.2", "draft": false}
+	]`
+	if got, err := NewestRelease([]byte(list)); err != nil || got != "2.7.0-beta.2" {
+		t.Errorf("NewestRelease() = %q, %v, want 2.7.0-beta.2", got, err)
+	}
+	if _, err := NewestRelease([]byte(`[]`)); err == nil {
+		t.Error("want error: no releases")
+	}
+	if _, err := NewestRelease([]byte(`{"message": "rate limited"}`)); err == nil {
+		t.Error("want error: not a list")
 	}
 }
 
@@ -97,6 +123,32 @@ func TestParseFeed(t *testing.T) {
 	}
 }
 
+func TestReleaseNotesOfTheVersionsAfterThisOne(t *testing.T) {
+	feed, err := ParseFeed([]byte(`{"version": "2.9.0", "notes": [
+		{"version": "2.9.0", "date": "2027-01-10", "en": ["Nine"], "fr": ["Neuf"]},
+		{"version": "2.8.1", "en": ["Eight one"]},
+		{"version": "2.8.0", "date": "2026-12-21", "en": ["Eight"], "fr": ["Huit"]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ReleaseNotes(feed.Notes, "2.8.0", "2.9.0", "fr")
+	want := []ReleaseNote{
+		{Version: "2.9.0", Date: "2027-01-10", Lines: []string{"Neuf"}},
+		{Version: "2.8.1", Lines: []string{"Eight one"}}, // English when the language is missing
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReleaseNotes(fr) = %+v, want %+v", got, want)
+	}
+	if got := ReleaseNotes(feed.Notes, "2.8.0-beta.2", "2.8.1", "en"); len(got) != 2 || got[0].Version != "2.8.1" || got[1].Version != "2.8.0" {
+		t.Errorf("ReleaseNotes(2.8.0-beta.2 up to 2.8.1) = %+v, want 2.8.1 then 2.8.0", got)
+	}
+	// A release from before the notes.
+	old, _ := ParseFeed([]byte(`{"version": "2.9.0"}`))
+	if got := ReleaseNotes(old.Notes, "2.8.0", "2.9.0", "en"); len(got) != 0 {
+		t.Errorf("ReleaseNotes(no notes) = %+v, want none", got)
+	}
+}
+
 func TestCheckSHA256(t *testing.T) {
 	// sha256("hello") = 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
 	const sum = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
@@ -105,5 +157,38 @@ func TestCheckSHA256(t *testing.T) {
 	}
 	if err := CheckSHA256(strings.NewReader("hello"), "0000"); err == nil {
 		t.Error("want error: checksum mismatch")
+	}
+}
+
+// After WeeJ has updated itself, it shows what's new since the version it was.
+func TestUpdateNotes(t *testing.T) {
+	var notes []map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(`[
+		{"version":"2.7.0","en":["seven"]},
+		{"version":"2.8.0","en":["eight"]},
+		{"version":"3.0.0-beta.1","en":["beta"]},
+		{"version":"3.0.0","en":["three"],"it":["tre"]},
+		{"version":"3.1.0","en":["later"]}
+	]`), &notes); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		from, to, want string
+	}{
+		{"2.7.0", "3.0.0", "3.0.0 2.8.0"},
+		{"", "3.0.0", "3.0.0"}, // 2.8.0 and before never wrote down which version they were
+		{"2.8.0", "3.0.0-beta.1", "3.0.0-beta.1"},
+		{"3.0.0", "3.0.0", ""},
+	} {
+		var got []string
+		for _, n := range UpdateNotes(notes, c.from, c.to, "it") {
+			got = append(got, n.Version)
+		}
+		if s := strings.Join(got, " "); s != c.want {
+			t.Errorf("from %q to %q = %q, want %q", c.from, c.to, s, c.want)
+		}
+	}
+	if got := UpdateNotes(notes, "2.8.0", "3.0.0", "it"); len(got) != 1 || got[0].Lines[0] != "tre" {
+		t.Errorf("in Italian = %v", got)
 	}
 }

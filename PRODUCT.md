@@ -19,7 +19,7 @@ static HTML/CSS/JS, no build step, no framework (fixed by the task brief: vanill
 
 ## Product Purpose
 
-WeeJ is a Windows tray companion app (ported from the user's own macOS app, TheeJ) that reads any number of boards, deej knob boxes over serial and mixers over MIDI, and drives OS and app volume/display/keyboard controls from them. These three windows are its only GUI surface: Settings (the boards and each one's settings, profiles, control-to-job and button-to-action mapping, shortcuts and calibration, a short guided wizard that finds which physical control is which; plus language and tray options), the first-run Language prompt, and the Update progress window. Success is a user who can set up or adjust their boards without confusion, in a window that behaves like a native part of Windows 11.
+WeeJ is a Windows tray companion app (ported from the user's own macOS app, TheeJ) that reads any number of boards, deej knob boxes over serial and mixers over MIDI, and drives OS and app volume/display/keyboard controls from them. These three windows are its only GUI surface: Settings (the boards and each one's settings, profiles, control-to-job and button-to-action mapping, shortcuts and calibration, a short guided wizard that finds which physical control is which; plus language and tray options), the first-run Language prompt, and the Update window (the question before an update, with what's new, and the update's progress). Success is a user who can set up or adjust their boards without confusion, in a window that behaves like a native part of Windows 11.
 
 ## Positioning
 
@@ -55,7 +55,7 @@ WeeJ is a Windows tray companion app (ported from the user's own macOS app, Thee
 ## Product Principles
 
 1. Feel native first. A Windows 11 user should never notice these are web pages: system fonts, system accent, system light/dark switching, native-feeling controls (toggles, segmented tabs, dropdowns), no web chrome.
-2. Say only what the catalog says. Copy is a translated, tested asset owned by `internal/lang`; these pages arrange and emphasize it, never invent or rephrase it.
+2. Say only what the catalog says. Copy is a translated, tested asset owned by `internal/lang`; these pages arrange and emphasize it, never invent or rephrase it. The one other copy is each version's release notes, translated in `release-notes/` and shown as the release's `latest.json` carries them.
 3. Small, rare, task-shaped windows. Nobody lives in these windows: get them to show the right state fast, keep controls dense but legible, and never block on decorative motion.
 4. One state machine, driven from Go. Calibration and Update progress are fully server-pushed (`wizard`/`update` messages); the page is a thin renderer of whatever Go last sent, never a place that re-derives app state.
 

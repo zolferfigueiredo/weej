@@ -722,7 +722,7 @@ button.popover-item {
 }
 
 .progress-bar {
-  width: 300px;
+  width: 100%;
   height: 4px;
   border-radius: 999px;
   background: var(--divider);
@@ -786,6 +786,51 @@ button.popover-item {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.update-status.wrap {
+  white-space: normal;
+}
+
+.update-main [hidden] {
+  display: none;
+}
+
+/* What's new in each version since this one: as tall as the notes, up to 240px, then it scrolls. */
+.update-notes {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.update-note h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font: 600 var(--fs-subtitle) / 1.3 var(--font);
+}
+
+.update-note-date {
+  font-weight: 400;
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+}
+
+.update-note ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.update-note li + li {
+  margin-top: 2px;
+}
+
+.update-buttons {
+  justify-content: flex-end;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -864,6 +909,10 @@ button.popover-item {
 .row-control {
   flex: 0 1 auto;
   justify-content: flex-end;
+}
+
+.row-control .btn {
+  white-space: nowrap;
 }
 
 .btn {
@@ -1463,6 +1512,13 @@ select.select,
   margin: 10px 0 4px;
 }
 
+.about-betas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 .about-sep {
   align-self: stretch;
   margin: 14px 0 8px;
@@ -1473,6 +1529,56 @@ select.select,
 .dialog-wide {
   width: min(560px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
+}
+
+/* Choosing an app: the list takes the height left, so the dialog keeps its size while typing. */
+.dialog-apps {
+  height: min(560px, calc(100vh - 48px));
+  gap: 12px;
+}
+
+.app-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -8px;
+}
+
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.app-row:hover,
+.app-row.on {
+  background: var(--card-bg-hover);
+}
+
+.app-row.on {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.app-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.app-icon img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.app-note {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--text-secondary);
 }
 
 .dialog-body.form {

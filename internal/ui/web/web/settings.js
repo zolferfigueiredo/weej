@@ -1,3 +1,4 @@
+import { appById, onAppIcons, onAppSearch, onApps, onAppsKey, openApps } from "./apps.js";
 import { connect, send, t } from "./bridge.js";
 import {
   fitLists,
@@ -33,10 +34,13 @@ import {
   controlOfKey,
   currentBoard,
   deviceById,
+  devices,
   esc,
   escAttr,
+  freeName,
   isButton,
   jobsOf,
+  profileLabel,
   setActions,
 } from "./state.js";
 
@@ -47,7 +51,11 @@ const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAE
 // --- Rendering ------------------------------------------------------------
 
 function render() {
-  const focusedId = document.activeElement && document.activeElement.id;
+  const focused = document.activeElement;
+  const focusedId = focused && focused.id;
+  const caret = focusedId && typeof focused.selectionStart === "number" ? [focused.selectionStart, focused.selectionEnd] : null;
+  const appList = document.getElementById("app-list");
+  const appListTop = appList ? appList.scrollTop : 0;
 
   // The dialog is appended fresh below, not patched in place: drop any previous copy first, or
   // every render while one is open would stack another on top.
@@ -62,10 +70,14 @@ function render() {
 
   if (S.dialog) renderDialog();
 
-  if (focusedId) {
-    const el = document.getElementById(focusedId);
-    if (el) el.focus({ preventScroll: true });
+  // Choosing an app starts with typing its name.
+  const choosing = !!S.dialog && S.dialog.kind === "apps";
+  const el = document.getElementById(choosing ? "app-search" : focusedId || "");
+  if (el) {
+    el.focus({ preventScroll: true });
+    if (caret && el.id === focusedId) el.setSelectionRange(...caret);
   }
+  if (choosing) document.getElementById("app-list").scrollTop = appListTop;
 }
 S.render = render;
 
@@ -114,8 +126,9 @@ function renderAbout() {
       <img class="about-icon" src="${escAttr(init.icon || TRANSPARENT_PIXEL)}" alt="" width="96" height="96" />
       <h2 class="about-name">WeeJ</h2>
       <p class="about-line about-by">${esc(t("made_by"))} <a href="#" data-action="open-url" data-url="${escAttr(init.madeBy)}">Zolfer Figueiredo</a></p>
-      <p class="about-line">${esc(t("version", { version: init.version }))}</p>
-      <button class="btn about-btn" type="button" data-action="check-updates">${esc(t("check"))}</button>
+      <p class="about-line">${esc(t("version", { version: init.version }))}</p>${init.beta ? `
+      <label class="about-betas">${esc(t("check_betas"))} <input class="toggle" id="check-betas" type="checkbox" role="switch"${init.checkBetas ? " checked" : ""} /></label>` : ""}
+      <button class="btn about-btn" type="button" data-action="check-updates"${init.updateBusy ? " disabled" : ""}>${esc(t("check"))}</button>
       <hr class="about-sep" />
       <p class="about-line"><a href="#" data-action="open-url" data-url="${escAttr(init.website)}">${esc(t("website"))}</a></p>
       <p class="about-line">${esc(t("liked"))}</p>
@@ -133,17 +146,32 @@ function doSave() {
   send({ type: "save", settings: S.draft });
 }
 
-// saveBoard saves one board at once, with whatever the page has of it.
-function saveBoard(d) {
-  send({ type: "setDevice", device: d });
+const GEAR_FIELDS = ["name", "port", "baudRate", "speed", "lights", "nextProfile", "previousProfile"];
+
+// saveBoard saves these fields of a board at once, leaving its other edits for Apply.
+function saveBoard(d, fields) {
+  send({ type: "setDevice", device: d, fields });
 }
 
-// Calibrating works on the board as saved, so the page's edits to it are saved first.
+// Calibrating works on the board as saved, so the gear's edits to it are saved first.
 function calibrate(d, controls) {
-  saveBoard(d);
+  if (S.dialog && S.dialog.kind === "gear" && S.dialog.dev === d) saveBoard(d, GEAR_FIELDS);
   S.dialog = { kind: "wizard", id: d.id };
   send({ type: "calibrate", device: d.id, controls });
   render();
+}
+
+// Puts a board Go saved into the saved copy, and only the fields it saved into the page's edits.
+function takeSavedFields(dev, fields) {
+  const i = devices(S.saved).findIndex((d) => d.id === dev.id);
+  if (i < 0) return upsertDevice(dev);
+  S.saved.devices[i] = clone(dev);
+  const d = deviceById(dev.id);
+  if (!d) return;
+  for (const f of fields) {
+    if (dev[f] === undefined) delete d[f];
+    else d[f] = clone(dev[f]);
+  }
 }
 
 // Puts a board Go saved into both copies, leaving the page's other edits as they are.
@@ -324,7 +352,7 @@ function onClick(e) {
     case "save-board": {
       const dev = S.dialog.dev;
       S.dialog = null;
-      saveBoard(dev);
+      saveBoard(dev, GEAR_FIELDS);
       render();
       break;
     }
@@ -351,16 +379,19 @@ function onClick(e) {
         d.view = target.dataset.view;
         const saved = deviceById(d.id, S.saved);
         if (saved) saved.view = d.view;
-        saveBoard(d);
+        saveBoard(d, ["view"]);
         render();
       }
       break;
     case "add-profile":
       if (d) {
-        const p = { name: "", jobs: d.controls.map(() => []), buttons: {}, shortcut: null };
-        d.profiles.push(p);
+        const name = t("profile_n", { n: String(d.profiles.length + 1) });
+        d.profiles.push({ name, jobs: d.controls.map(() => []), buttons: {}, shortcut: null });
         d.profile = d.profiles.length - 1;
+        S.dialog = { kind: "profile", id: d.id };
         render();
+        const input = document.getElementById("profile-name");
+        if (input) input.select();
       }
       break;
     case "remove-profile":
@@ -402,7 +433,15 @@ function onClick(e) {
       render();
       break;
     case "pick-button-app":
-      send({ type: "pickApp", button: parseInt(target.dataset.key, 10), mode: target.dataset.mode });
+      if (d) openApps(d, { button: parseInt(target.dataset.key, 10), mode: target.dataset.mode });
+      render();
+      break;
+    case "choose-app":
+      chooseApp(appById(target.dataset.app));
+      break;
+    // An app that isn't in the list, by its file.
+    case "browse-app":
+      send({ type: "pickApp", knob: S.dialog.knob, button: S.dialog.button, mode: S.dialog.mode });
       break;
     case "clear-control":
       if (d) {
@@ -413,7 +452,8 @@ function onClick(e) {
       }
       break;
     case "pick-control-app":
-      if (d) send({ type: "pickApp", knob: picked(d) });
+      if (d) openApps(d, { knob: picked(d), mode: "volume" });
+      render();
       break;
     case "move-control":
       if (d) {
@@ -438,12 +478,41 @@ function onClick(e) {
     case "check-updates":
       send({ type: "checkUpdates" });
       break;
+    case "open-change-folder":
+      send({ type: "openChangeFolder" });
+      break;
     case "open-url":
       e.preventDefault();
       send({ type: "openUrl", url: target.dataset.url });
       break;
   }
   updateSaveButton();
+}
+
+// The app picked in the dialog goes to the knob or button it was opened for. A knob's comes back
+// from Go as appPicked, with its name and icon.
+function chooseApp(app) {
+  const dlg = S.dialog;
+  const d = deviceById(dlg.id);
+  if (!app || !d) return;
+  S.dialog = null;
+  if (dlg.mode === "volume") send({ type: "appChosen", knob: dlg.knob, exe: app.exe });
+  else setButtonApp(d, dlg.button, dlg.mode, dlg.mode === "open" ? app.open : app.exe, app.name);
+  render();
+  updateSaveButton();
+}
+
+function setButtonApp(d, key, mode, value, name) {
+  S.appNames[value] = name;
+  replaceKind(d, key, `${mode}:${value}`);
+}
+
+// The board an app is being picked for, once it is picked, which closes the dialog.
+function pickedAppBoard() {
+  const dlg = S.dialog;
+  if (!dlg || dlg.kind !== "apps") return board();
+  S.dialog = null;
+  return deviceById(dlg.id);
 }
 
 function confirmDialog() {
@@ -464,6 +533,7 @@ function onInput(e) {
   const d = board();
   // No render() for typing: it would rebuild the input and lose the caret mid-word.
   if (el.id === "profile-name" && d) activeProfile(d).name = el.value;
+  if (el.id === "app-search") onAppSearch(el.value);
   if (el.id === "dlg-name" && S.dialog) S.dialog.dev.name = el.value;
   if (el.id === "add-name" && S.dialog) {
     S.dialog.name = el.value;
@@ -499,7 +569,9 @@ function onChange(e) {
     const dev = deviceById(el.dataset.enable);
     if (dev) {
       dev.enabled = el.checked;
-      saveBoard(dev);
+      const saved = deviceById(dev.id, S.saved);
+      if (saved) saved.enabled = dev.enabled;
+      saveBoard(dev, ["enabled"]);
     }
     return;
   }
@@ -520,6 +592,12 @@ function onChange(e) {
     // Not part of Apply: it takes effect at once, as Language does.
     case "login":
       send({ type: "setLogin", on: el.checked });
+      break;
+    case "change-log":
+      send({ type: "setChangeLog", on: el.checked });
+      break;
+    case "check-betas":
+      send({ type: "setCheckBetas", on: el.checked });
       break;
     case "show-icon":
       S.draft.hideTrayIcon = !el.checked;
@@ -610,6 +688,7 @@ function onMessage(msg) {
       S.draft.devices = S.draft.devices || [];
       S.saved = clone(S.draft);
       S.labels = Object.assign({}, msg.labels || {});
+      Object.assign(S.appNames, msg.appNames || {});
       S.status = msg.status || {};
       S.live = msg.values || {};
       S.tab = tabFor(msg.tab);
@@ -626,6 +705,19 @@ function onMessage(msg) {
       S.init.login = !!msg.on;
       if (S.tab === "general" && !S.dialog) render();
       break;
+    case "changeLog":
+      S.init.changeLog = !!msg.on;
+      if (S.tab === "general" && !S.dialog) render();
+      break;
+    case "checkBetas":
+      S.init.checkBetas = !!msg.on;
+      if (S.tab === "about" && !S.dialog) render();
+      break;
+    // Go-initiated: an update is being checked for or installed, or no longer is.
+    case "updateBusy":
+      S.init.updateBusy = !!msg.busy;
+      if (S.tab === "about" && !S.dialog) render();
+      break;
     case "saved":
       S.draft = clone(msg.settings);
       S.draft.devices = S.draft.devices || [];
@@ -639,7 +731,8 @@ function onMessage(msg) {
       render();
       break;
     case "deviceSaved":
-      upsertDevice(msg.device);
+      if (msg.fields) takeSavedFields(msg.device, msg.fields);
+      else upsertDevice(msg.device);
       render();
       break;
     case "added": {
@@ -663,7 +756,8 @@ function onMessage(msg) {
     case "profileImported": {
       const d = deviceById(msg.device);
       if (d && msg.profile) {
-        d.profiles.push(msg.profile);
+        const names = d.profiles.map((_, i) => profileLabel(d, i));
+        d.profiles.push({ ...msg.profile, name: freeName(names, msg.profile.name) });
         d.profile = d.profiles.length - 1;
         S.board = d.id;
       }
@@ -719,7 +813,11 @@ function onMessage(msg) {
       if (msg.end) {
         S.wizard = null;
         if (S.dialog && S.dialog.kind === "wizard") S.dialog = null;
-        nextInSetup();
+        if (S.setup) nextInSetup();
+        else if (msg.finished && msg.device) {
+          S.board = msg.device;
+          S.tab = "boards";
+        }
         render();
         break;
       }
@@ -738,12 +836,26 @@ function onMessage(msg) {
       if (S.dialog && S.dialog.kind === "gear") refreshGearPorts();
       if (S.dialog && S.dialog.kind === "add") render();
       break;
-    case "buttonAppPicked": {
+    case "appNames":
+      Object.assign(S.appNames, msg.names || {});
+      render();
+      break;
+    case "apps":
+      onApps(msg);
+      break;
+    case "appIcons":
+      onAppIcons(msg.icons || {});
+      break;
+    // Other… in a knob's popup menu.
+    case "chooseApp": {
       const d = board();
-      if (!d) break;
-      const value = msg.mode === "open" ? msg.path : msg.exe;
-      S.appNames[value] = msg.name;
-      replaceKind(d, msg.button, `${msg.mode}:${value}`);
+      if (d) openApps(d, { knob: msg.knob, mode: "volume" });
+      render();
+      break;
+    }
+    case "buttonAppPicked": {
+      const d = pickedAppBoard();
+      if (d) setButtonApp(d, msg.button, msg.mode, msg.mode === "open" ? msg.path : msg.exe, msg.name);
       render();
       break;
     }
@@ -764,7 +876,7 @@ function onMessage(msg) {
       break;
     }
     case "appPicked": {
-      const d = board();
+      const d = pickedAppBoard();
       if (!d) break;
       const jobs = jobsOf(d, msg.knob);
       if (!jobs.some((j) => jobKey(j) === jobKey(msg.entry.job))) jobs.push(msg.entry.job);
@@ -804,6 +916,20 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && S.menu) {
     S.menu = false;
     render();
+    return;
+  }
+  if (S.dialog && S.dialog.kind === "apps") {
+    // Enter and the arrows belong to the input method while it is composing a word.
+    if (e.isComposing) return;
+    if (e.key === "Escape") {
+      S.dialog = null;
+      render();
+    } else if (e.key === "Enter" && e.target.id === "app-search") {
+      chooseApp(appById(S.dialog.active));
+    } else if (!onAppsKey(e.key)) {
+      return;
+    }
+    e.preventDefault();
     return;
   }
   if (e.key !== "Enter" || S.recording || S.dialog) return;
