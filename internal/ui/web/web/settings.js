@@ -4,6 +4,7 @@ import {
   fitLists,
   moveControl,
   onDrag,
+  onPickSearch,
   picked,
   pressed,
   renderBoards,
@@ -24,6 +25,7 @@ import {
   toggleAction,
   toggleJob,
 } from "./pickers.js";
+import { toggleFold } from "./sections.js";
 import {
   S,
   activeProfile,
@@ -451,6 +453,10 @@ function onClick(e) {
         render();
       }
       break;
+    case "fold":
+      toggleFold(target.dataset.section);
+      render();
+      break;
     case "pick-control-app":
       if (d) openApps(d, { knob: picked(d), mode: "volume" });
       render();
@@ -534,6 +540,7 @@ function onInput(e) {
   // No render() for typing: it would rebuild the input and lose the caret mid-word.
   if (el.id === "profile-name" && d) activeProfile(d).name = el.value;
   if (el.id === "app-search") onAppSearch(el.value);
+  if (el.id === "pick-search" && d) onPickSearch(d, picked(d), el);
   if (el.id === "dlg-name" && S.dialog) S.dialog.dev.name = el.value;
   if (el.id === "add-name" && S.dialog) {
     S.dialog.name = el.value;
@@ -928,6 +935,14 @@ window.addEventListener("keydown", (e) => {
       chooseApp(appById(S.dialog.active));
     } else if (!onAppsKey(e.key)) {
       return;
+    }
+    e.preventDefault();
+    return;
+  }
+  if (e.target.id === "pick-search" && !e.isComposing && (e.key === "Enter" || e.key === "Escape")) {
+    if (e.key === "Escape") {
+      e.target.value = "";
+      onPickSearch(board(), picked(board()), e.target);
     }
     e.preventDefault();
     return;

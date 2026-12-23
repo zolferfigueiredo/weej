@@ -1,6 +1,7 @@
 // Choosing an app by name, for a button to open or close or for a knob's volume. Go sends the
 // apps ("apps"), then their icons as it reads them ("appIcons").
 import { send, t } from "./bridge.js";
+import { plain, wordsOf } from "./sections.js";
 import { S, esc, escAttr } from "./state.js";
 
 // target is what the app is for: { button, mode: "open" | "close" } or { knob, mode: "volume" }.
@@ -22,15 +23,6 @@ export function appSections(apps, mode) {
   const rank = (a) => (apps.playing.includes(a.exe) ? 0 : apps.open.includes(a.exe) ? 1 : 2);
   const all = usable(apps, mode).sort((a, b) => rank(a) - rank(b) || byName(a, b));
   return { use: all.filter((a) => rank(a) < 2), rest: all.filter((a) => rank(a) === 2) };
-}
-
-// Lower case, with no accents or signs such as ®.
-function plain(s) {
-  return s.normalize("NFD").replace(/[\p{M}®™©]/gu, "").toLowerCase();
-}
-
-function wordsOf(s) {
-  return s.match(/[\p{L}\p{N}]+/gu) || [];
 }
 
 // How well an app matches what was typed, 0 the best, or -1 when it doesn't.

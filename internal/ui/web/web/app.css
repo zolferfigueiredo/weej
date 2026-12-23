@@ -6,7 +6,7 @@ language exactly rather than interpreting it.
 OWN-WORLD: Segoe UI Variable; Mica-toned neutral grounds (#f3f3f3 light / #202020
 dark); grouped SettingsCard rows on hairline borders; 4px control radius, 8px card
 radius; accent used only for selection, primary actions and toggle-on state; a 2px
-accent focus rect offset 2px.
+accent focus rect offset 2px, or a field's own border in the accent.
 STORY: the user opens a small, rare, task-shaped window, trusts it immediately
 because nothing about it reads as "a web page", does the one thing they came for,
 and leaves.
@@ -170,8 +170,6 @@ textarea {
 }
 
 button:focus-visible,
-.input:focus-visible,
-select:focus-visible,
 .toggle:focus-visible,
 .chk:focus-visible,
 [tabindex]:focus-visible {
@@ -475,6 +473,24 @@ select.select:hover {
   border-color: var(--text-secondary);
 }
 
+/* The border alone shows focus. The outline is there for Windows' contrast themes, which color it. */
+.input:focus-visible,
+select.select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  background: var(--text);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
 select.select {
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
@@ -618,6 +634,53 @@ button.popover-item {
   padding: 8px 10px 4px;
   font-size: var(--fs-caption);
   color: var(--text-secondary);
+}
+
+.popover-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 4px 6px;
+  background: var(--card-bg);
+}
+
+.popover-search .input,
+.inspector-search .input {
+  width: 100%;
+}
+
+/* A section's heading that folds it, in the menu and beside the drawing. */
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold:hover {
+  color: var(--text);
+}
+
+.fold-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.fold[aria-expanded="false"] .fold-icon {
+  transform: rotate(-90deg);
+}
+
+.fold-count {
+  margin-left: auto;
 }
 
 .popover-sep {
@@ -1037,6 +1100,11 @@ select.select,
   border-bottom: 1px solid var(--divider);
 }
 
+.inspector-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--divider);
+}
+
 /* No height of its own, so the drawing sets the row's and the list scrolls inside it. */
 .inspector-list {
   flex: 1 1 auto;
@@ -1073,6 +1141,11 @@ select.select,
 .pick-head {
   padding: 8px 12px 3px;
   font-size: var(--fs-caption);
+  color: var(--text-secondary);
+}
+
+.pick-none {
+  padding: 8px 12px 3px;
   color: var(--text-secondary);
 }
 

@@ -317,6 +317,30 @@ func TestButtonActionsWithASetting(t *testing.T) {
 	}
 }
 
+func TestClaudeActionsPressTheKeysOfItsApp(t *testing.T) {
+	cases := []struct {
+		action   ButtonAction
+		mods, vk uint16
+	}{
+		{ActionClaudeAllow, ModControl, 0x0D},
+		{ActionClaudeDeny, 0, 0x1B},
+		{ActionClaudeStop, 0, 0x1B},
+	}
+	for _, c := range cases {
+		if !c.action.Valid() {
+			t.Errorf("%q not valid, so a profile would lose it", c.action)
+		}
+		if s, ok := c.action.ClaudeKeys(); !ok || s.Mods != c.mods || s.VK != c.vk {
+			t.Errorf("%q presses %+v, %v, want mods %d and key %#x", c.action, s, ok, c.mods, c.vk)
+		}
+	}
+	for _, a := range []ButtonAction{ActionNone, ActionStop, "claude.bogus"} {
+		if s, ok := a.ClaudeKeys(); ok {
+			t.Errorf("%q presses %+v, want nothing", a, s)
+		}
+	}
+}
+
 func TestMixerKnobStartsFromItsSeed(t *testing.T) {
 	m := NewMixerState()
 	m.Seed = func(col int) (int, bool) { return 800, col == knobFirstCC }

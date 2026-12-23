@@ -21,7 +21,6 @@ import {
   jobsOf,
   kindOf,
   profileLabel,
-  shownBoards,
   statusOf,
   valueAt,
 } from "./state.js";
@@ -60,13 +59,15 @@ export function renderBoards() {
     panel.innerHTML = `
     <div class="tabpanel" role="tabpanel">
       <div class="empty-state">
-        <p>${esc(t(devices().length ? "boards.none_connected" : "boards.none"))}</p>
-        ${devices().length ? "" : `<button class="btn btn-primary" type="button" data-action="switch-tab" data-tab="general">${esc(t("boards.set_up"))}</button>`}
+        <p>${esc(t("boards.none"))}</p>
+        <button class="btn btn-primary" type="button" data-action="switch-tab" data-tab="general">${esc(t("boards.set_up"))}</button>
       </div>
     </div>`;
     return;
   }
-  const boards = shownBoards()
+  S.board = d.id; // so a board that connects later doesn't take the page from this one
+  const status = statusText(d);
+  const boards = devices()
     .map((b) => `<option value="${escAttr(b.id)}"${b.id === d.id ? " selected" : ""}>${esc(clip(b.name, 30))}</option>`)
     .join("");
   const i = clampIndex(d.profile, d.profiles.length);
@@ -84,6 +85,7 @@ export function renderBoards() {
           <button class="btn btn-icon" type="button" data-action="board-menu" aria-haspopup="menu" aria-expanded="${!!S.menu}" title="${escAttr(t("profile"))}" aria-label="${escAttr(t("profile"))}">&#x22ef;</button>
           ${S.menu ? boardMenu(d) : ""}
         </span>
+        ${d.enabled && statusOf(d.id).connected ? "" : `<span class="board-status${status.cls}">${esc(status.text)}</span>`}
         <span class="spacer"></span>
         ${viewBar(d)}
       </div>
@@ -190,6 +192,26 @@ function drawView(d) {
       </div>`;
 }
 
+// The search above a control's list, and the list as searched.
+const searchOf = (of) => (S.pickSearch.of === of ? S.pickSearch.query : "");
+
+function pickSearch(of) {
+  return `<div class="inspector-search"><input class="input" id="pick-search" type="search" data-of="${escAttr(of)}" value="${escAttr(searchOf(of))}" placeholder="${escAttr(t("picks.search"))}" aria-label="${escAttr(t("picks.search"))}" autocomplete="off" spellcheck="false" /></div>`;
+}
+
+function picksOf(d, k) {
+  const query = searchOf(`${d.id}-${k}`);
+  return isButton(d, k) ? actionPicks(d, buttonKey(d, k), query) : jobPicks(d, k, query);
+}
+
+// Only the list is drawn again while typing, which would lose the caret and an input method's word.
+export function onPickSearch(d, k, el) {
+  S.pickSearch = { of: el.dataset.of, query: el.value };
+  const list = document.querySelector(".inspector-list");
+  list.innerHTML = picksOf(d, k);
+  list.scrollTop = 0;
+}
+
 function smcInspector(d, id) {
   const button = isButton(d, id);
   const empty = button ? !actionsOf(d, id).length : !jobsOf(d, id).length;
@@ -200,7 +222,8 @@ function smcInspector(d, id) {
             <span class="spacer"></span>
             <button class="btn" type="button" data-action="clear-control"${empty ? " disabled" : ""}>${esc(t("clear"))}</button>
           </div>
-          <div class="inspector-list" data-keep-scroll="control-${d.id}-${id}">${button ? actionPicks(d, id) : jobPicks(d, id)}</div>
+          ${pickSearch(`${d.id}-${id}`)}
+          <div class="inspector-list" data-keep-scroll="control-${d.id}-${id}">${picksOf(d, id)}</div>
         </div>`;
 }
 
@@ -215,7 +238,7 @@ function boardInspector(d, k) {
   const empty = button ? !actionsOf(d, key).length : !jobsOf(d, k).length;
   const found = d.controls[k].input >= 0;
   // A MIDI button is keyed by the id it sends, so it can do nothing until calibration finds it.
-  const picks = button ? (key >= 0 ? actionPicks(d, key) : "") : jobPicks(d, k);
+  const picks = button && !(key >= 0) ? "" : picksOf(d, k);
   const moves = [
     ["up", "&#x2191;"],
     ["left", "&#x2190;"],
@@ -233,6 +256,7 @@ function boardInspector(d, k) {
           </div>
           ${S.arrange[d.id] ? `<div class="board-edit"><div class="arrow-keys">${moves}</div></div>` : ""}
           ${found ? "" : `<p class="inspector-note">${esc(t("needs_calibration"))}</p>`}
+          ${picks ? pickSearch(`${d.id}-${k}`) : ""}
           <div class="inspector-list" data-keep-scroll="board-${d.id}-${k}">${picks}</div>
         </div>`;
 }
@@ -383,7 +407,7 @@ export function touched(id, k) {
     return;
   }
   const el = document.activeElement;
-  const typing = el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"));
+  const typing = el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text") || (el.id === "pick-search" && el.value));
   if (k !== picked(d) && !S.recording && !typing && !S.dialog) {
     if (el && el.closest && el.closest(".inspector")) el.blur();
     select(d, k);

@@ -1,0 +1,64 @@
+{
+  "version": "3.1.0",
+  "date": "2026-12-23",
+  "de": [
+    "Neue Tastenaktionen im Abschnitt Claude: eine Anfrage der Claude-App erlauben oder ihren wichtigsten vorgeschlagenen Schritt annehmen, eine Anfrage ablehnen oder Claude stoppen, ohne zur Maus zu greifen. Sie wirken, wenn Claude im Vordergrund ist.",
+    "Die Liste, was ein Regler oder eine Taste tut, hat jetzt eine Suche, und ihre Abschnitte lassen sich einklappen. WeeJ merkt sich, welche eingeklappt sind.",
+    "Der Tab Boards zeigt jetzt jedes Board, auch wenn es nicht verbunden oder ausgeschaltet ist, sodass du es ohne angeschlossenes Gerät bearbeiten kannst."
+  ],
+  "en": [
+    "New button actions under Claude: allow a request in the Claude app or accept its main suggested next step, deny a request, or stop Claude, without reaching for the mouse. They work with Claude in front.",
+    "The list of what a control does now has a search box, and its sections fold. WeeJ remembers which ones are folded.",
+    "The Boards tab now shows every board, even one that is disconnected or switched off, so you can edit it without plugging it in."
+  ],
+  "es": [
+    "Nuevas acciones para los botones en la sección Claude: permitir una solicitud de la app Claude o aceptar el principal paso que sugiere, rechazar una solicitud o detener Claude, sin usar el ratón. Funcionan con Claude en primer plano.",
+    "La lista de lo que hace un control ahora tiene un buscador y sus secciones se pueden plegar. WeeJ recuerda cuáles están plegadas.",
+    "La pestaña Placas ahora muestra todas las placas, incluso las desconectadas o apagadas, para que puedas editarlas sin conectarlas."
+  ],
+  "fr": [
+    "Nouvelles actions de bouton dans la section Claude : autoriser une demande de l’app Claude ou accepter la principale étape qu’elle suggère, refuser une demande ou arrêter Claude, sans toucher à la souris. Elles fonctionnent quand Claude est au premier plan.",
+    "La liste de ce que fait une commande a maintenant une recherche, et ses sections se replient. WeeJ se souvient de celles qui sont repliées.",
+    "L’onglet Boîtiers affiche maintenant tous les boîtiers, même déconnectés ou désactivés, pour les modifier sans les brancher."
+  ],
+  "it": [
+    "Nuove azioni per i pulsanti nella sezione Claude: consenti una richiesta dell’app Claude o accetta il principale passo che suggerisce, rifiuta una richiesta o ferma Claude, senza usare il mouse. Funzionano con Claude in primo piano.",
+    "L’elenco di ciò che fa un controllo ora ha una ricerca e le sue sezioni si possono comprimere. WeeJ ricorda quali sono compresse.",
+    "La scheda Schede ora mostra tutte le schede, anche scollegate o spente, così puoi modificarle senza collegarle."
+  ],
+  "ja": [
+    "ボタンの操作に「Claude」が加わりました。マウスを使わずに、Claude アプリのリクエストを許可したり、提案された主な次の操作を承諾したり、リクエストを拒否したり、Claude を停止したりできます。Claude が前面にあるときに使えます。",
+    "つまみやボタンの動作を選ぶ一覧に検索が付き、セクションを折りたためるようになりました。折りたたんだ状態は WeeJ が覚えています。",
+    "「ボード」タブに、接続されていないボードやオフのボードも表示されるようになりました。つながなくても編集できます。"
+  ],
+  "ko": [
+    "버튼 동작에 Claude 항목이 생겼습니다. 마우스를 쓰지 않고 Claude 앱의 요청을 허용하거나 제안된 주요 다음 단계를 수락하고, 요청을 거부하고, Claude를 중지할 수 있습니다. Claude가 맨 앞에 있을 때 작동합니다.",
+    "컨트롤이 할 일을 고르는 목록에 검색이 생겼고, 섹션을 접을 수 있습니다. WeeJ가 접어 둔 섹션을 기억합니다.",
+    "이제 보드 탭에 연결이 끊겼거나 꺼진 보드도 모두 표시되어, 연결하지 않고도 편집할 수 있습니다."
+  ],
+  "pl": [
+    "Nowe działania przycisków w sekcji Claude: zezwól na prośbę aplikacji Claude lub zaakceptuj główny sugerowany krok, odrzuć prośbę albo zatrzymaj Claude bez sięgania po mysz. Działają, gdy Claude jest na wierzchu.",
+    "Lista tego, co robi pokrętło lub przycisk, ma teraz wyszukiwanie, a jej sekcje można zwijać. WeeJ pamięta, które są zwinięte.",
+    "Karta Płytki pokazuje teraz każdą płytkę, także odłączoną lub wyłączoną, więc możesz ją edytować bez podłączania."
+  ],
+  "pt": [
+    "Novas ações de botão na seção Claude: permitir uma solicitação do app Claude ou aceitar o principal próximo passo sugerido, negar uma solicitação ou parar o Claude, sem usar o mouse. Funcionam com o Claude em primeiro plano.",
+    "A lista do que um controle faz agora tem uma busca, e as seções podem ser recolhidas. O WeeJ lembra quais estão recolhidas.",
+    "A aba Placas agora mostra todas as placas, mesmo desconectadas ou desligadas, para você editar sem conectar."
+  ],
+  "ru": [
+    "Новые действия для кнопок в разделе Claude: разрешить запрос приложения Claude или принять главный предложенный шаг, отклонить запрос либо остановить Claude, не трогая мышь. Они работают, когда Claude на переднем плане.",
+    "В списке того, что делает ручка или кнопка, появился поиск, а разделы можно сворачивать. WeeJ помнит, какие свёрнуты.",
+    "На вкладке «Платы» теперь видны все платы, даже отключённые и выключенные, и их можно настраивать без подключения."
+  ],
+  "uk": [
+    "Нові дії для кнопок у розділі Claude: дозволити запит застосунку Claude або прийняти головний запропонований крок, відхилити запит чи зупинити Claude, не торкаючись миші. Вони працюють, коли Claude на передньому плані.",
+    "У списку того, що робить ручка чи кнопка, з’явився пошук, а розділи можна згортати. WeeJ пам’ятає, які згорнуто.",
+    "На вкладці «Плати» тепер видно всі плати, навіть від’єднані й вимкнені, і їх можна налаштовувати без під’єднання."
+  ],
+  "zh": [
+    "按钮新增“Claude”操作：无需使用鼠标，即可允许 Claude 应用的请求或接受其建议的主要下一步、拒绝请求，或停止 Claude。Claude 位于最前面时有效。",
+    "选择控件功能的列表现在可以搜索，各个分区也可以折叠。WeeJ 会记住哪些分区已折叠。",
+    "“设备板”标签页现在会显示所有设备板，包括未连接或已关闭的，无需连接即可编辑。"
+  ]
+}

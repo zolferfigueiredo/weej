@@ -47,6 +47,8 @@ var glyphs = map[string]draw.GlyphKind{
 	"bulb":          draw.GlyphBulb,
 	"bulbOn":        draw.GlyphBulbOn,
 	"bulbOff":       draw.GlyphBulbOff,
+	"check":         draw.GlyphCheck,
+	"cross":         draw.GlyphCross,
 }
 
 func main() {

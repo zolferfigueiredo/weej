@@ -54,6 +54,9 @@ const (
 	ActionPreviousLights  ButtonAction = "lights.previous"
 	ActionLightsOn        ButtonAction = "lights.on"
 	ActionLightsOff       ButtonAction = "lights.off"
+	ActionClaudeAllow     ButtonAction = "claude.allow"
+	ActionClaudeDeny      ButtonAction = "claude.deny"
+	ActionClaudeStop      ButtonAction = "claude.stop"
 
 	// These carry a setting after the prefix; settings.js keys its controls off the same prefixes.
 	muteActionPrefix    = "mute:"
@@ -133,6 +136,18 @@ func (a ButtonAction) Keys() (Shortcut, bool) {
 	return Shortcut{VK: uint16(vk), Mods: uint16(mods), Key: parts[2]}, true
 }
 
+// ClaudeKeys is what a Claude action presses in the Claude app. Ctrl+Enter allows a request or sends
+// the main suggested reply. Escape denies the request shown, and stops Claude when there is none.
+func (a ButtonAction) ClaudeKeys() (Shortcut, bool) {
+	switch a {
+	case ActionClaudeAllow:
+		return Shortcut{VK: 0x0D, Mods: ModControl, Key: "Enter"}, true
+	case ActionClaudeDeny, ActionClaudeStop:
+		return Shortcut{VK: 0x1B, Key: "Escape"}, true
+	}
+	return Shortcut{}, false
+}
+
 func (a ButtonAction) Profile() (int, bool) {
 	rest, ok := a.param(profileActionPrefix)
 	if !ok {
@@ -147,7 +162,7 @@ func (a ButtonAction) Valid() bool {
 		ActionNextTrack, ActionVolumeUp, ActionVolumeDown, ActionMuteAll, ActionMuteMic,
 		ActionNightLight, ActionScreensOff, ActionLockPC, ActionSleepPC, ActionNextProfile,
 		ActionPreviousProfile, ActionOpenSettings, ActionNextLights, ActionPreviousLights,
-		ActionLightsOn, ActionLightsOff:
+		ActionLightsOn, ActionLightsOff, ActionClaudeAllow, ActionClaudeDeny, ActionClaudeStop:
 		return true
 	}
 	_, mute := a.MuteKnob()
