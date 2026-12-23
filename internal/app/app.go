@@ -121,7 +121,7 @@ type App struct {
 	installing  bool
 	installStep updater.Step
 	lastRelease updater.Release
-	// claudeBusy is set while Allow looks for a button in the Claude app.
+	// claudeBusy is set while an answer looks for a button in the Claude app.
 	claudeBusy atomic.Bool
 	// restartPending is an update installed on its own, waiting for Settings to close.
 	restartPending bool

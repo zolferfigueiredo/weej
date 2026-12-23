@@ -6,7 +6,7 @@ import (
 )
 
 func TestEveryGlyphDraws(t *testing.T) {
-	for kind := GlyphSpeaker; kind <= GlyphCross; kind++ {
+	for kind := GlyphSpeaker; kind <= GlyphChat; kind++ {
 		img := Glyph(kind, 32, color.White)
 		inked := 0
 		for i := 3; i < len(img.Pix); i += 4 {

@@ -325,6 +325,18 @@ func TestClaudeActionsPressTheKeysOfItsApp(t *testing.T) {
 		{ActionClaudeAllow, ModControl, 0x0D},
 		{ActionClaudeDeny, 0, 0x1B},
 		{ActionClaudeStop, 0, 0x1B},
+		{ActionClaudeAlways, ModControl | ModShift, 0x0D},
+		{ActionClaudeDictate, ModControl, 'D'},
+		{ActionClaudeNew, ModControl, 'N'},
+		{ActionClaudePrevious, ModControl | ModShift, 0xDB},
+		{ActionClaudeNext, ModControl | ModShift, 0xDD},
+		{ActionClaudeChanges, ModControl | ModShift, 'D'},
+		{ActionClaudeFiles, ModControl | ModShift, 'F'},
+		{ActionClaudeTerminal, ModControl, 0xC0},
+		{ActionClaudeBrowser, ModControl | ModShift, 'P'},
+		{ActionClaudeSideChat, ModControl, 0xBA},
+		{ActionClaudeMode, ModControl | ModShift, 'M'},
+		{ActionClaudeModel, ModControl | ModShift, 'I'},
 	}
 	for _, c := range cases {
 		if !c.action.Valid() {

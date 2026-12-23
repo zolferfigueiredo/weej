@@ -15,12 +15,13 @@ import (
 
 // UI Automation's IDs, from UIAutomationClient.h.
 const (
-	propertyControlType = 30003
-	propertyName        = 30005
-	controlButton       = 50000
-	controlGroup        = 50026
-	patternInvoke       = 10000
-	scopeDescendants    = 4
+	propertyControlType    = 30003
+	propertyName           = 30005
+	propertyAcceleratorKey = 30006
+	controlButton          = 50000
+	controlGroup           = 50026
+	patternInvoke          = 10000
+	scopeDescendants       = 4
 )
 
 var (
@@ -48,6 +49,7 @@ const (
 	elementIsOffscreen       = 38
 	elementBoundingRectangle = 43
 	elementCachedName        = 55
+	elementCachedKeys        = 56
 
 	invokeInvoke = 3
 )
@@ -101,13 +103,13 @@ func (o *object) flag(method int) bool {
 	return o.call(method, uintptr(unsafe.Pointer(&v))) && v != 0
 }
 
-func (o *object) cachedName() string {
-	var name *uint16
-	if !o.call(elementCachedName, uintptr(unsafe.Pointer(&name))) || name == nil {
+func (o *object) text(method int) string {
+	var text *uint16
+	if !o.call(method, uintptr(unsafe.Pointer(&text))) || text == nil {
 		return ""
 	}
-	defer func() { _ = ole.SysFreeString((*int16)(unsafe.Pointer(name))) }()
-	return windows.UTF16PtrToString(name)
+	defer func() { _ = ole.SysFreeString((*int16)(unsafe.Pointer(text))) }()
+	return windows.UTF16PtrToString(text)
 }
 
 // ofType is the condition that an element is of a control type. The VARIANT goes by value, which
@@ -121,10 +123,19 @@ func (o *object) ofType(controlType int64) *object {
 	return o.get(automationCreatePropertyCondition, propertyControlType, uintptr(unsafe.Pointer(&v)))
 }
 
-// ClickMain clicks the main suggested button in a window of the Claude app and returns whether
-// there was one. The first call in a while takes up to a second: the app only describes its page
-// to UI Automation once something asks.
-func ClickMain(hwnd windows.HWND) bool {
+// Answer is what a press says to a request.
+type Answer int
+
+const (
+	Allow Answer = iota
+	Always
+	Deny
+)
+
+// Click gives the answer on a request that takes no keys, in a window of the Claude app, and returns
+// whether there was one. Allow clicks the main suggested button when there is none. The first call in
+// a while can take a second: the app only describes its page to UI Automation once something asks.
+func Click(hwnd windows.HWND, answer Answer) bool {
 	clicked := false
 	done := make(chan struct{})
 	go func() {
@@ -136,13 +147,13 @@ func ClickMain(hwnd windows.HWND) bool {
 			return
 		}
 		defer windows.CoUninitialize()
-		clicked = clickMain(hwnd)
+		clicked = clickIn(hwnd, answer)
 	}()
 	<-done
 	return clicked
 }
 
-func clickMain(hwnd windows.HWND) bool {
+func clickIn(hwnd windows.HWND, answer Answer) bool {
 	unknown, err := ole.CreateInstance(clsidAutomation, iidAutomation)
 	if err != nil {
 		return false
@@ -154,27 +165,61 @@ func clickMain(hwnd windows.HWND) bool {
 	groups, buttons := automation.ofType(controlGroup), automation.ofType(controlButton)
 	defer groups.release()
 	defer buttons.release()
-	names := automation.get(automationCreateCacheRequest)
-	defer names.release()
-	if window == nil || groups == nil || buttons == nil || names == nil {
+	texts := automation.get(automationCreateCacheRequest)
+	defer texts.release()
+	if window == nil || groups == nil || buttons == nil || texts == nil {
 		return false
 	}
-	names.call(cacheAddProperty, propertyName)
+	texts.call(cacheAddProperty, propertyName)
+	texts.call(cacheAddProperty, propertyAcceleratorKey)
 
-	clicked, described := false, false
-	for deadline := time.Now().Add(time.Second); ; time.Sleep(50 * time.Millisecond) {
-		found := window.get(elementFindAllBuildCache, scopeDescendants, uintptr(unsafe.Pointer(groups)), uintptr(unsafe.Pointer(names)))
+	var suggestions *object
+	defer func() { suggestions.release() }()
+	described := false
+	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		found := window.get(elementFindAllBuildCache, scopeDescendants, uintptr(unsafe.Pointer(groups)), uintptr(unsafe.Pointer(texts)))
 		found.each(func(group *object) bool {
 			described = true
-			if isSuggestions(group.cachedName()) {
-				clicked = clickMainOf(hwnd, group, buttons)
+			if !isSuggestions(group.text(elementCachedName)) {
+				return true
 			}
-			return !clicked
+			group.addRef()
+			suggestions = group
+			return false
 		})
-		if described || time.Now().After(deadline) {
-			return clicked
+		if described {
+			break
+		}
+		if time.Now().After(deadline) {
+			return false
 		}
 	}
+	if clickOnCard(window, buttons, texts, answer) {
+		return true
+	}
+	return answer == Allow && suggestions != nil && clickMainOf(hwnd, suggestions, buttons)
+}
+
+func clickOnCard(window, buttons, texts *object, answer Answer) bool {
+	var elements []*object
+	defer func() {
+		for _, e := range elements {
+			e.release()
+		}
+	}()
+	var shown []button
+	window.get(elementFindAllBuildCache, scopeDescendants, uintptr(unsafe.Pointer(buttons)), uintptr(unsafe.Pointer(texts))).each(func(b *object) bool {
+		name := b.text(elementCachedName)
+		if !isAnswer(name) || b.flag(elementIsOffscreen) || !b.flag(elementIsEnabled) {
+			return true
+		}
+		b.addRef()
+		elements, shown = append(elements, b), append(shown, button{name: name, keys: b.text(elementCachedKeys)})
+		return true
+	})
+	c := cardWithoutKeys(shown)
+	i := map[Answer]int{Allow: c.allow, Always: c.always, Deny: c.deny}[answer]
+	return i >= 0 && elements[i].invoke()
 }
 
 func clickMainOf(hwnd windows.HWND, group, buttons *object) bool {
@@ -198,9 +243,13 @@ func clickMainOf(hwnd windows.HWND, group, buttons *object) bool {
 	if i < 0 {
 		return false
 	}
-	invoke := elements[i].get(elementGetPattern, patternInvoke)
-	defer invoke.release()
-	return invoke != nil && invoke.call(invokeInvoke)
+	return elements[i].invoke()
+}
+
+func (o *object) invoke() bool {
+	pattern := o.get(elementGetPattern, patternInvoke)
+	defer pattern.release()
+	return pattern != nil && pattern.call(invokeInvoke)
 }
 
 func (o *object) addRef() { _, _, _ = syscall.SyscallN(o.vtbl[1], uintptr(unsafe.Pointer(o))) }

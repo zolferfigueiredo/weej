@@ -1,7 +1,8 @@
 //go:build windows
 
-// Package claude clicks the main button among the next steps the Claude app suggests, such as
-// Commit changes. The app gives those buttons no key, so it is found through UI Automation.
+// Package claude clicks the Claude app's buttons that take no key: the main one among the next
+// steps it suggests, such as Commit changes, and the answers on a request to work in a folder or
+// to connect. They are found through UI Automation.
 package claude
 
 import (
@@ -28,6 +29,88 @@ var suggestionsLabels = []string{
 }
 
 func isSuggestions(name string) bool { return slices.Contains(suggestionsLabels, name) }
+
+// allowOnceLabels, alwaysLabels and denyLabels are the answers on the app's requests, in each of its languages.
+var (
+	allowOnceLabels = []string{
+		"Allow once",
+		"Einmal erlauben",
+		"Permitir una vez",
+		"Autoriser une fois",
+		"Consenti una volta",
+		"Permitir uma vez",
+		"今回のみ許可",
+		"한 번 허용",
+		"एक बार अनुमति दें",
+		"Izinkan sekali",
+	}
+	alwaysLabels = []string{
+		"Always allow",
+		"Immer erlauben",
+		"Permitir siempre",
+		"Toujours autoriser",
+		"Consenti sempre",
+		"Sempre permitir",
+		"常に許可",
+		"항상 허용",
+		"हमेशा अनुमति दें",
+		"Selalu izinkan",
+	}
+	denyLabels = []string{
+		"Deny",
+		"Ablehnen",
+		"Denegar",
+		"Refuser",
+		"Nega",
+		"Negar",
+		"拒否",
+		"거부",
+		"अस्वीकार करें",
+		"Tolak",
+	}
+)
+
+func isAnswer(name string) bool {
+	return slices.Contains(allowOnceLabels, name) || slices.Contains(alwaysLabels, name) || slices.Contains(denyLabels, name)
+}
+
+// button is a button's name and the keys it says it takes.
+type button struct{ name, keys string }
+
+// card is where a request's answers are among the buttons, -1 for one it lacks.
+type card struct{ deny, allow, always int }
+
+var noCard = card{-1, -1, -1}
+
+// cardWithoutKeys finds the one request that takes no keys, noCard when none or several do. A
+// request whose Deny alone takes a key is one the app keeps for the mouse on purpose.
+func cardWithoutKeys(buttons []button) card {
+	takesKeys := func(i int) bool { return i >= 0 && buttons[i].keys != "" }
+	var found []card
+	current := noCard
+	finish := func() {
+		c := current
+		if c.deny >= 0 && c.allow >= 0 && !takesKeys(c.deny) && !takesKeys(c.allow) && !takesKeys(c.always) {
+			found = append(found, c)
+		}
+	}
+	for i, b := range buttons {
+		switch {
+		case slices.Contains(denyLabels, b.name):
+			finish()
+			current = card{deny: i, allow: -1, always: -1}
+		case slices.Contains(allowOnceLabels, b.name) && current.allow < 0:
+			current.allow = i
+		case slices.Contains(alwaysLabels, b.name) && current.always < 0:
+			current.always = i
+		}
+	}
+	finish()
+	if len(found) != 1 {
+		return noCard
+	}
+	return found[0]
+}
 
 func IsClaude(exe string) bool { return strings.EqualFold(exe, "claude.exe") }
 

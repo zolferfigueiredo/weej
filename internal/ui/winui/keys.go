@@ -4,7 +4,11 @@ package winui
 
 import "unsafe"
 
-var procSendInput = user32.NewProc("SendInput")
+var (
+	procSendInput     = user32.NewProc("SendInput")
+	procMapVirtualKey = user32.NewProc("MapVirtualKeyW")
+	procVkKeyScan     = user32.NewProc("VkKeyScanW")
+)
 
 const (
 	VKMediaNextTrack = 0xB0
@@ -18,7 +22,30 @@ const (
 	inputKeyboard        = 1
 	keyeventfExtendedKey = 0x0001
 	keyeventfKeyUp       = 0x0002
+
+	mapVKToScan = 0
+	mapScanToVK = 3
+
+	// ScanLeftOfOne is where the key left of 1 is and ScanRightOfL the one right of L,
+	// whatever the layout types with them.
+	ScanLeftOfOne = 0x29
+	ScanRightOfL  = 0x27
 )
+
+// VKAt is the key at a place on the keyboard, 0 when this layout has none there.
+func VKAt(scan uint16) uint16 {
+	vk, _, _ := procMapVirtualKey.Call(uintptr(scan), mapScanToVK)
+	return uint16(vk)
+}
+
+// VKTyping is the key that types a character without Shift or Alt Gr, 0 when this layout has none.
+func VKTyping(char uint16) uint16 {
+	r, _, _ := procVkKeyScan.Call(uintptr(char))
+	if r&0xFF00 != 0 {
+		return 0
+	}
+	return uint16(r & 0xFF)
+}
 
 type keybdInput struct {
 	vk        uint16
@@ -76,5 +103,6 @@ func keyInput(vk uint16, up bool) keyboardInput {
 	if up {
 		flags |= keyeventfKeyUp
 	}
-	return keyboardInput{typ: inputKeyboard, ki: keybdInput{vk: vk, flags: flags}}
+	scan, _, _ := procMapVirtualKey.Call(uintptr(vk), mapVKToScan)
+	return keyboardInput{typ: inputKeyboard, ki: keybdInput{vk: vk, scan: uint16(scan), flags: flags}}
 }
