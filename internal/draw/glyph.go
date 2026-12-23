@@ -41,6 +41,8 @@ const (
 	GlyphBulb
 	GlyphBulbOn
 	GlyphBulbOff
+	GlyphCheck
+	GlyphCross
 )
 
 const strokeWidth = 1.5
@@ -232,6 +234,14 @@ func Glyph(kind GlyphKind, px int, c color.Color) *image.NRGBA {
 	case GlyphBulbOff:
 		bulb(false)
 		line(4, 4, 20, 20)
+
+	case GlyphCheck:
+		line(5, 12.5, 10, 17.5)
+		line(10, 17.5, 19, 7)
+
+	case GlyphCross:
+		line(6.5, 6.5, 17.5, 17.5)
+		line(17.5, 6.5, 6.5, 17.5)
 	}
 
 	out := image.NewNRGBA(image.Rect(0, 0, px, px))

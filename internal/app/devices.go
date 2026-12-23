@@ -367,6 +367,9 @@ func (app *App) runButtonAction(action core.ButtonAction, r *runner, d core.Devi
 	if keys, ok := action.Keys(); ok {
 		winui.SendShortcut(keys.Mods, keys.VK)
 	}
+	if keys, ok := action.ClaudeKeys(); ok {
+		app.pressClaude(action, keys)
+	}
 	if i, ok := action.Profile(); ok {
 		app.loop.Invoke(func() { app.setProfiles([]core.HotkeyTarget{{Device: d.ID, Profile: i}}) })
 	}

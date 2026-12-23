@@ -297,6 +297,9 @@ const MOCK_ACTION_GLYPHS = {
   "lights.previous": "bulb",
   "lights.on": "bulbOn",
   "lights.off": "bulbOff",
+  "claude.allow": "check",
+  "claude.deny": "cross",
+  "claude.stop": "stop",
   "open:": "app",
   "close:": "closeApp",
   "url:": "globe",
@@ -365,6 +368,8 @@ const MOCK_EN_STRINGS = {
   "apps.none_volume": "An app that isn't listed shows up here once it plays a sound.",
   "apps.running": "Running now",
   "apps.search": "Search apps",
+  "picks.search": "Search",
+  "picks.none": "Nothing found",
   apply: "Apply",
   auto: "Check automatically",
   available: "WeeJ {version} is available",
@@ -963,7 +968,7 @@ function startJobsMock(post, enStrings) {
       type: "menu",
       knob: 0,
       model: {
-        sections: [...sections].map(([name, items]) => ({ title: name, items, other: name === "apps" })),
+        sections: [...sections].map(([name, items]) => ({ id: name, title: name, items, other: name === "apps" })),
       },
     });
   };
