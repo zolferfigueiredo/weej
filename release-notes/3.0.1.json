@@ -1,0 +1,16 @@
+{
+  "version": "3.0.1",
+  "date": "2026-12-23",
+  "de": ["WeeJ braucht weniger Arbeitsspeicher, vor allem wenn es lange läuft."],
+  "en": ["WeeJ uses less memory, above all when it runs for a long time."],
+  "es": ["WeeJ usa menos memoria, sobre todo cuando lleva mucho tiempo abierto."],
+  "fr": ["WeeJ utilise moins de mémoire, surtout lorsqu’il reste ouvert longtemps."],
+  "it": ["WeeJ usa meno memoria, soprattutto quando resta aperto a lungo."],
+  "ja": ["WeeJ のメモリ使用量が減りました。長時間起動しているときに特に効果があります。"],
+  "ko": ["WeeJ의 메모리 사용량이 줄었습니다. 특히 오래 실행할 때 효과가 큽니다."],
+  "pl": ["WeeJ zużywa mniej pamięci, zwłaszcza gdy działa przez długi czas."],
+  "pt": ["O WeeJ usa menos memória, principalmente quando fica aberto por muito tempo."],
+  "ru": ["WeeJ использует меньше памяти, особенно при долгой работе."],
+  "uk": ["WeeJ використовує менше пам’яті, особливо під час тривалої роботи."],
+  "zh": ["WeeJ 占用的内存更少，长时间运行时尤其明显。"]
+}
