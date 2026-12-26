@@ -175,17 +175,17 @@ Needs Windows 10 or 11 and Go 1.27 (`winget install GoLang.Go`).
 run.bat
 ```
 
-`run.bat` quits any running copy it built, builds with `build.bat --console --fast` (without the tests) and runs the new build in the terminal, where it prints live knob values so you can see which physical knob is which input. Its first run also turns on the repository's git hook, which refuses commits made directly on `main`. `build.bat` runs the tests, draws the icons, embeds them and the version into the exe and produces `build\WeeJ.exe`.
+`run.bat` quits any running copy it built, builds with `scripts\build.bat --console --fast` (without the tests) and runs the new build in the terminal, where it prints live knob values so you can see which physical knob is which input. Its first run also turns on the repository's git hook, which refuses commits made directly on `main`. `scripts\build.bat` runs the tests, draws the icons, embeds them and the version into the exe and produces `build\WeeJ.exe`.
 
 ```bash
 run.bat COM6                  # force a specific port
 go test ./...                 # run the tests
-installer.bat                 # build dist\WeeJ-<version>-x64-setup.exe on this PC
+scripts\installer.bat         # build dist\WeeJ-<version>-x64-setup.exe on this PC
 ```
 
-`installer.bat` needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+`scripts\installer.bat` needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
-**Run at login.** The installed copy turns this on with **Launch at startup** in the menu or in Settings. For a build run from this folder, `install.bat` starts it at login and restarts it if it crashes, logging to `%TEMP%\weej.log`; `install.bat --uninstall` removes it. Quit from the menu really does quit.
+**Run at login.** The installed copy turns this on with **Launch at startup** in the menu or in Settings. For a build run from this folder, `scripts\install.bat` starts it at login and restarts it if it crashes, logging to `%TEMP%\weej.log`; `scripts\install.bat --uninstall` removes it. Quit from the menu really does quit.
 
 **Release.** Raise `AppVersion` in [version.go](internal/core/version.go), write its notes in `release-notes/<version>.json` (its `version`, its `date` and, for each of the 12 languages, the same lines saying what changed), and merge to `main` (pull requests go to `dev`, and `dev` merges to `main`). A version with a dash, such as `2.7.0-beta.1`, is a beta: merged to `dev`, it is published as a pre-release, which GitHub never calls the latest, so only betas update to it. `main` never publishes a beta, and `dev` publishes nothing else. The [release workflow](.github/workflows/release.yml) sees a version with no release yet, builds the installers and zips for 64-bit and 32-bit Windows, `latest.json` and checksums, and publishes them as a GitHub release, tagging the merged commit `v<version>`. The release's text is the English notes, and `latest.json` carries the notes of every version (betas only in a beta), which WeeJ shows before it updates. They are built into the app too, for after. A pull request that changes the workflow or the installer builds everything without publishing. `release.bat` on `main` still tags a release by hand and prints the installer's download link; the workflow refuses a tag that isn't on `main`, so a release is always merged code. It runs on a Windows runner, so it also runs the tests of the Windows-only packages.
 

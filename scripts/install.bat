@@ -1,7 +1,7 @@
 @echo off
 rem Installs WeeJ to start at login and keeps it running. install.bat --uninstall removes it.
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "LOG=%%TEMP%%\weej.log"
 
@@ -24,7 +24,7 @@ if errorlevel 1 exit /b 1
 
 echo Installed and running. It will start again at every login.
 echo Log: %LOG%
-echo Remove it with: install.bat --uninstall
+echo Remove it with: scripts\install.bat --uninstall
 exit /b 0
 
 :do_uninstall
