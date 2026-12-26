@@ -3,7 +3,7 @@ rem Set AppVersion in internal\core\version.go and write its notes in release-no
 rem .github\workflows\release.yml builds the exe, zip and installer and publishes the GitHub release.
 rem Merging a new AppVersion to main already releases it, so this is for releasing by hand.
 setlocal EnableDelayedExpansion
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "VALUEPART="
 for /f "tokens=1,* delims==" %%a in ('findstr /r /c:"^const AppVersion = " "internal\core\version.go"') do set "VALUEPART=%%b"
