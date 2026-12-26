@@ -345,14 +345,6 @@ func (p *Port) stream(ctx context.Context, ch <-chan uint32, reconnect <-chan st
 	cfg := p.cfg
 	state := core.NewMixerState()
 	state.Seed = cfg.Seed
-	key := cfg.ID
-	if key == "" {
-		key = cfg.Device
-	}
-	if cfg.SMC {
-		loadFaders(key, state)
-		defer saveFaders(key, state)
-	}
 	check := time.NewTicker(2 * time.Second)
 	defer check.Stop()
 	lights := newButtonLights(p, cfg.SMC, state)
@@ -386,6 +378,7 @@ func (p *Port) stream(ctx context.Context, ch <-chan uint32, reconnect <-chan st
 				if p.mode.Seen(m); daw != p.mode.DAW() {
 					lights.update()
 				}
+				state.HearPitch(m)
 				if cfg.SMC && !guard.Pass(m, time.Since(lights.start0).Seconds(), lights.last.Sub(lights.start0).Seconds()) {
 					return
 				}
@@ -516,12 +509,7 @@ func (l *buttonLights) update() {
 	}
 	if daw := l.port.mode.DAW(); daw != l.daw {
 		l.daw, l.want, l.sent, l.blink = daw, [256]int8{}, [256]int8{}, [8]uint32{}
-		// The mixer may still blink LEDs from before: settle every fader it is known for.
-		for strip := range l.blink {
-			if lsb, msb, ok := l.state.Pitch(strip); ok && daw && l.patterns {
-				l.port.send(core.SMCStripRestore(strip, lsb, msb))
-			}
-		}
+		l.state.ForgetPitch()
 	}
 	frame := core.LightFrame(pattern, time.Since(l.start).Seconds())
 	switch {

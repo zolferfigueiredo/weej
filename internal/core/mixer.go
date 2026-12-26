@@ -227,7 +227,9 @@ func DefaultMixerButtons() ButtonMap {
 // moved yet reads -1, since its position is unknown until the mixer sends it.
 type MixerState struct {
 	values []int
-	// The last pitch bend each fader sent, as it came: what stops the LED over it blinking.
+	// The last pitch bend each fader sent, as it came: what stops the LED over it blinking. Only from
+	// this connection: a position from before is wrong once the fader has moved on another computer,
+	// and a wrong one starts a blink that nothing stops.
 	pitch   [8][2]int
 	pitchOK [8]bool
 	last    int
@@ -249,13 +251,17 @@ func (m *MixerState) Pitch(strip int) (lsb, msb int, ok bool) {
 	return m.pitch[strip][0], m.pitch[strip][1], m.pitchOK[strip]
 }
 
-// SetPitch takes a fader's position from before, for its LED; its value stays unknown until it
-// moves.
-func (m *MixerState) SetPitch(strip, lsb, msb int) {
-	if strip >= 0 && strip < len(m.pitch) {
-		m.pitch[strip], m.pitchOK[strip] = [2]int{lsb & 0x7F, msb & 0x7F}, true
+// HearPitch takes the position in a fader's pitch bend, for its LED. It has to have every one,
+// even a move LightGuard drops, since the mixer checks its LED against its latest reading.
+func (m *MixerState) HearPitch(msg uint32) {
+	if msg&0xF8 == 0xE0 {
+		strip := msg & 0x07
+		m.pitch[strip], m.pitchOK[strip] = [2]int{int(msg>>8) & 0x7F, int(msg>>16) & 0x7F}, true
 	}
 }
+
+// ForgetPitch is for a mixer that changes mode: a fader moving in CC mode sends no pitch bend.
+func (m *MixerState) ForgetPitch() { m.pitchOK = [8]bool{} }
 
 // LastChanged is the column the last Feed changed, or -1.
 func (m *MixerState) LastChanged() int { return m.last }
@@ -285,8 +291,6 @@ func (m *MixerState) Feed(msg uint32) (changed bool, pressed int) {
 		col := pitchBendColumn + channel
 		if channel < 8 {
 			col = faderFirstCC + channel
-			m.pitch[channel] = [2]int{data1, data2}
-			m.pitchOK[channel] = true
 		}
 		// The SMC-Mixer only sends the top 7 bits, so its fader tops out at 127<<7, not 16383.
 		return m.set(col, min(((data1|data2<<7)*1023+8128)/16256, 1023)), -1

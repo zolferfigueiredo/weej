@@ -1,0 +1,40 @@
+{
+  "version": "3.1.3",
+  "date": "2026-12-26",
+  "de": [
+    "Beim SMC-Mixer blinkt das Licht über einem Fader nicht mehr weiter, nachdem du den Mixer an einen anderen Computer und zurück umgeschaltet hast. Dreht sich ein Regler, blinkt es jetzt erst, wenn der Fader seit dem Anschließen des Mixers bewegt wurde."
+  ],
+  "en": [
+    "On an SMC-Mixer, the light over a fader no longer keeps blinking after you switch the mixer to another computer and back. While a knob turns, it now blinks only once its fader has moved since you plugged the mixer in."
+  ],
+  "es": [
+    "En un SMC-Mixer, la luz sobre un fader ya no sigue parpadeando después de cambiar el mezclador a otro ordenador y volver. Al girar un control, ahora solo parpadea si su fader se ha movido desde que conectaste el mezclador."
+  ],
+  "fr": [
+    "Sur un SMC-Mixer, le voyant au-dessus d’un fader ne continue plus de clignoter après être passé à un autre ordinateur puis revenu. Quand un bouton tourne, il ne clignote désormais que si son fader a bougé depuis le branchement du mixeur."
+  ],
+  "it": [
+    "Su un SMC-Mixer, la luce sopra un fader non continua più a lampeggiare dopo aver passato il mixer a un altro computer e viceversa. Quando giri una manopola, ora lampeggia solo se il suo fader si è mosso da quando hai collegato il mixer."
+  ],
+  "ja": [
+    "SMC-Mixer を別のコンピューターに切り替えて戻したあと、フェーダーの上のライトが点滅し続けることがなくなりました。ノブを回したときの点滅は、ミキサーを接続してからそのフェーダーを一度動かしたあとに働きます。"
+  ],
+  "ko": [
+    "SMC-Mixer를 다른 컴퓨터로 전환했다가 되돌린 뒤 페이더 위의 조명이 계속 깜박이던 문제가 해결되었습니다. 이제 노브를 돌릴 때의 깜박임은 믹서를 연결한 뒤 해당 페이더를 한 번 움직인 다음부터 나타납니다."
+  ],
+  "pl": [
+    "W SMC-Mixerze światełko nad suwakiem nie miga już bez końca po przełączeniu miksera na inny komputer i z powrotem. Przy obracaniu pokrętła miga teraz dopiero wtedy, gdy jego suwak został poruszony od podłączenia miksera."
+  ],
+  "pt": [
+    "No SMC-Mixer, a luz acima de um fader não fica mais piscando depois que você passa o mixer para outro computador e volta. Ao girar um botão, ela agora só pisca se o fader dele tiver se movido desde que você conectou o mixer."
+  ],
+  "ru": [
+    "На SMC-Mixer огонёк над фейдером больше не мигает без остановки после переключения микшера на другой компьютер и обратно. При повороте ручки он теперь мигает, только если её фейдер двигали после подключения микшера."
+  ],
+  "uk": [
+    "На SMC-Mixer вогник над фейдером більше не блимає безупинно після перемикання мікшера на інший комп’ютер і назад. Під час обертання ручки він тепер блимає, лише якщо її фейдер рухали після під’єднання мікшера."
+  ],
+  "zh": [
+    "将 SMC-Mixer 切换到另一台电脑再切换回来后，推子上方的灯不再一直闪烁。现在，连接混音器后需先移动过该推子，转动旋钮时灯才会闪烁。"
+  ]
+}

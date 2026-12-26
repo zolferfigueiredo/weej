@@ -579,7 +579,7 @@ func (app *App) requestReconnect(id string) {
 }
 
 // stopRunners stops every board, waiting up to a second so the MIDI ones can put their lights
-// out and keep their faders' positions.
+// out.
 func (app *App) stopRunners() {
 	app.mu.Lock()
 	runners := app.runners
