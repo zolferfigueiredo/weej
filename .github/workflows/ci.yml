@@ -24,14 +24,24 @@ jobs:
     name: Lint and build
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      GOLANGCI_LINT: v2.14.0
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
+        id: go
         with:
           go-version-file: go.mod
+      # setup-go's own cache never holds it: the Test job has the same key and saves first.
+      - uses: actions/cache@v6
+        id: linter
+        with:
+          path: ~/go/bin/golangci-lint
+          key: golangci-lint-${{ env.GOLANGCI_LINT }}-go${{ steps.go.outputs.go-version }}-${{ runner.os }}-${{ runner.arch }}
       # Built with the job's Go: a prebuilt golangci-lint made with an older Go refuses a go 1.27 module.
       - name: Install golangci-lint
-        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
+        if: steps.linter.outputs.cache-hit != 'true'
+        run: go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$GOLANGCI_LINT"
       - name: Lint
         env:
           GOOS: windows
