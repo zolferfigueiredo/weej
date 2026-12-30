@@ -33,6 +33,9 @@ func TestNewerVersion(t *testing.T) {
 		{"2.7.0-beta.1", "2.7.0", false},
 		{"2.7.0-beta.1", "2.6.9", true},
 		{"2.6.9", "2.7.0-beta.1", false},
+		{"4.0.0-beta.1", "3.1.3", true},
+		{"4.0.0", "4.0.0-beta.1", true},
+		{"3.1.3", "4.0.0-beta.1", false},
 	}
 	for _, c := range cases {
 		if got := IsNewer(c.remote, c.local); got != c.want {

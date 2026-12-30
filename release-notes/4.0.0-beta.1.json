@@ -1,0 +1,100 @@
+{
+  "version": "4.0.0-beta.1",
+  "date": "2026-12-31",
+  "de": [
+    "Ein neues Fenster: Oben stehen deine Boards, an der Seite die Profile des offenen Boards, und alle Regler, Fader und Tasten sind groß gezeichnet, mit ihrer Aufgabe.",
+    "Änderungen werden sofort gespeichert, „Übernehmen“ gibt es nicht mehr. „Rückgängig“ nimmt sie zurück, auch mit Strg+Z.",
+    "Zieh einen Regler oder Fader auf einen anderen, um seine Aufgabe dorthin zu verschieben. Das ersetzt die Listenansicht. Mit „Anordnen“ ziehst du jedes Bedienelement dorthin, wo es auf deinem Board sitzt.",
+    "Die Zeichnung folgt dem echten Board: Pegel und was stumm ist. Die Lichter eines SMC-Mixers haben eine eigene Seite.",
+    "Beim Kalibrieren gilt der richtige Regler nicht mehr als der falsche, während du ihn zu Ende drehst.",
+    "Lief auf deinem PC einmal eine Betaversion, behält „Info“ den Schalter für Betaversionen, auch in fertigen Versionen."
+  ],
+  "en": [
+    "A new window: your boards are across the top, the open board’s profiles at the side, and every knob, fader and button is drawn large with what it does.",
+    "Changes are saved at once, so there is no Apply any more. Undo takes them back, also with Ctrl+Z.",
+    "Drag a knob or fader onto another one to move what it does there, which replaces the list view. With Arrange, drag each control to where it sits on your board.",
+    "The drawing follows the real board: its levels and what is muted. An SMC-Mixer’s lights have a page of their own.",
+    "Calibration no longer calls it the wrong knob while you finish turning the right one.",
+    "Once a beta has run on your PC, About keeps the switch for beta releases, in final versions too."
+  ],
+  "es": [
+    "Una ventana nueva: arriba están tus placas, al lado los perfiles de la placa abierta, y cada control, fader y botón se dibuja en grande con lo que hace.",
+    "Los cambios se guardan al momento, así que ya no hay «Aplicar». «Deshacer» los revierte, también con Ctrl+Z.",
+    "Arrastra un control o fader sobre otro para mover allí lo que hace. Esto sustituye a la vista de lista. Con «Organizar», arrastra cada control al sitio que tiene en tu placa.",
+    "El dibujo sigue a la placa real: sus niveles y lo que está silenciado. Las luces de un SMC-Mixer tienen su propia página.",
+    "La calibración ya no dice que es el control equivocado mientras terminas de girar el correcto.",
+    "Si una beta se ha ejecutado alguna vez en tu PC, «Acerca de» conserva el interruptor de versiones beta, también en las versiones finales."
+  ],
+  "fr": [
+    "Une nouvelle fenêtre : vos boîtiers en haut, les profils du boîtier ouvert sur le côté, et toutes les commandes dessinées en grand avec ce qu’elles font.",
+    "Les modifications sont enregistrées aussitôt, il n’y a plus « Appliquer ». « Annuler » revient en arrière, aussi avec Ctrl+Z.",
+    "Faites glisser un bouton ou un fader sur un autre pour y déplacer ce qu’il fait. Cela remplace la vue en liste. Avec « Disposer », faites glisser chaque commande là où elle se trouve sur votre boîtier.",
+    "Le dessin suit le vrai boîtier : ses niveaux et ce dont le son est coupé. Les lumières d’un SMC-Mixer ont leur propre page.",
+    "Le calibrage ne parle plus de mauvais bouton pendant que vous finissez de tourner le bon.",
+    "Dès qu’une version bêta a tourné sur votre PC, « À propos » garde l’interrupteur des versions bêta, même dans les versions finales."
+  ],
+  "it": [
+    "Una nuova finestra: in alto le tue schede, di lato i profili della scheda aperta, e ogni manopola, fader e pulsante è disegnato in grande con ciò che fa.",
+    "Le modifiche vengono salvate subito, quindi non c’è più “Applica”. “Annulla” le ritira, anche con Ctrl+Z.",
+    "Trascina una manopola o un fader su un altro per spostare lì ciò che fa. Questo sostituisce la vista a elenco. Con “Disponi”, trascina ogni controllo dove si trova sulla tua scheda.",
+    "Il disegno segue la scheda vera: i livelli e cosa è silenziato. Le luci di un SMC-Mixer hanno una pagina tutta loro.",
+    "La calibrazione non parla più di manopola sbagliata mentre finisci di girare quella giusta.",
+    "Se sul tuo PC è stata eseguita una beta, “Informazioni” mantiene l’interruttore per le versioni beta, anche nelle versioni finali."
+  ],
+  "ja": [
+    "新しい画面：上にボード、横に開いているボードのプロファイルが並び、すべてのノブ、フェーダー、ボタンが役割とともに大きく表示されます。",
+    "変更はすぐに保存されるので、「適用」はなくなりました。「元に戻す」または Ctrl+Z で取り消せます。",
+    "ノブやフェーダーを別のものへドラッグすると、役割をそこへ移せます。これが一覧表示の代わりです。「配置」では、操作部を実際のボードと同じ位置へドラッグできます。",
+    "図は実際のボードに合わせて動き、レベルとミュート中のものが分かります。SMC-Mixer のライトには専用のページがあります。",
+    "キャリブレーションで正しいノブを回し終える前に、違うノブだと言われることがなくなりました。",
+    "一度でもベータ版を使った PC では、正式版でも「このアプリについて」にベータ版のスイッチが残ります。"
+  ],
+  "ko": [
+    "새 창: 위에는 보드가, 옆에는 열린 보드의 프로필이 있고, 모든 노브, 페이더, 버튼이 하는 일과 함께 크게 그려집니다.",
+    "변경 사항은 바로 저장되므로 ‘적용’이 없어졌습니다. ‘실행 취소’나 Ctrl+Z로 되돌릴 수 있습니다.",
+    "노브나 페이더를 다른 것으로 드래그하면 기능이 그쪽으로 옮겨집니다. 목록 보기를 대신하는 방법입니다. ‘배치’에서는 각 컨트롤을 실제 보드의 위치로 드래그할 수 있습니다.",
+    "그림은 실제 보드를 따라가며 레벨과 음소거된 것을 보여 줍니다. SMC-Mixer의 조명에는 전용 페이지가 있습니다.",
+    "보정할 때 맞는 노브를 끝까지 돌리는 동안 다른 노브라고 하지 않습니다.",
+    "베타 버전을 한 번이라도 실행한 PC에서는 정식 버전에서도 ‘정보’에 베타 버전 스위치가 남습니다."
+  ],
+  "pl": [
+    "Nowe okno: u góry są twoje płytki, z boku profile otwartej płytki, a wszystkie pokrętła, suwaki i przyciski są narysowane duże, razem z tym, co robią.",
+    "Zmiany zapisują się od razu, więc nie ma już „Zastosuj”. „Cofnij” je wycofuje, także skrótem Ctrl+Z.",
+    "Przeciągnij pokrętło lub suwak na inny element, aby przenieść tam jego działanie. Zastępuje to widok listy. W trybie „Ułóż” przeciągnij każdy element tam, gdzie jest na twojej płytce.",
+    "Rysunek podąża za prawdziwą płytką: pokazuje poziomy i to, co wyciszone. Światła SMC-Mixera mają własną stronę.",
+    "Kalibracja nie mówi już o niewłaściwym pokrętle, gdy kończysz obracać właściwe.",
+    "Jeśli na twoim komputerze działała kiedyś wersja beta, „Informacje” zachowują przełącznik wersji beta, także w wersjach finalnych."
+  ],
+  "pt": [
+    "Uma janela nova: suas placas ficam no alto, os perfis da placa aberta ao lado, e cada controle aparece grande, com o que faz.",
+    "As mudanças são salvas na hora, então não há mais “Aplicar”. “Desfazer” volta atrás, também com Ctrl+Z.",
+    "Arraste um botão ou fader para outro para mover para lá o que ele faz. Isso substitui a lista. Em “Organizar”, arraste cada controle para onde ele fica na sua placa.",
+    "O desenho acompanha a placa de verdade: os níveis e o que está silenciado. As luzes de um SMC-Mixer têm uma página só delas.",
+    "A calibração não fala mais em botão errado enquanto você termina de girar o certo.",
+    "Depois que uma versão beta roda no seu PC, “Sobre” mantém a chave das versões beta, também nas versões finais."
+  ],
+  "ru": [
+    "Новое окно: вверху ваши платы, сбоку профили открытой платы, а все ручки, фейдеры и кнопки нарисованы крупно, вместе со своим назначением.",
+    "Изменения сохраняются сразу, поэтому кнопки «Применить» больше нет. «Отменить» возвращает всё назад, в том числе по Ctrl+Z.",
+    "Перетащите ручку или фейдер на другой элемент, чтобы перенести туда назначение. Это заменяет вид списком. В режиме «Расставить» перетащите каждый элемент туда, где он стоит на вашей плате.",
+    "Рисунок повторяет настоящую плату: уровни и что без звука. У огней SMC-Mixer теперь своя страница.",
+    "Калибровка больше не говорит о чужой ручке, пока вы докручиваете нужную.",
+    "Если на вашем ПК хоть раз работала бета-версия, на странице «О программе» остаётся переключатель бета-версий, в том числе в готовых версиях."
+  ],
+  "uk": [
+    "Нове вікно: вгорі ваші плати, збоку профілі відкритої плати, а всі ручки, фейдери й кнопки намальовані великими, разом зі своїм призначенням.",
+    "Зміни зберігаються одразу, тож кнопки «Застосувати» більше немає. «Скасувати» повертає все назад, зокрема через Ctrl+Z.",
+    "Перетягніть ручку або фейдер на інший елемент, щоб перенести туди призначення. Це замінює вигляд списком. У режимі «Розставити» перетягніть кожен елемент туди, де він стоїть на вашій платі.",
+    "Малюнок повторює справжню плату: рівні та що без звуку. Вогні SMC-Mixer тепер мають власну сторінку.",
+    "Калібрування більше не каже про іншу ручку, доки ви докручуєте потрібну.",
+    "Якщо на вашому ПК хоч раз працювала бета-версія, на сторінці «Про застосунок» лишається перемикач бета-версій, зокрема в готових версіях."
+  ],
+  "zh": [
+    "全新窗口：顶部是你的设备板，侧边是当前设备板的配置方案，每个旋钮、推子和按钮都以大图显示，并标明其功能。",
+    "更改会立即保存，因此不再有“应用”按钮。用“撤销”或 Ctrl+Z 即可还原。",
+    "将旋钮或推子拖到另一个上，即可把它的功能移过去，取代原来的列表视图。在“布局”中，可将每个控件拖到它在设备板上的实际位置。",
+    "图示与真实设备板同步，显示电平和已静音的控件。SMC-Mixer 的灯光有自己的页面。",
+    "校准时，在你把正确的旋钮转到底之前，不再提示转错了旋钮。",
+    "只要在你的电脑上运行过测试版，“关于”中就会一直保留测试版开关，正式版也一样。"
+  ]
+}
