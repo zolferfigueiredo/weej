@@ -313,6 +313,38 @@ func ClockFrame(now time.Time) []int {
 	return g.ids()
 }
 
+// LightSample is the still picture Settings shows of a pattern: a moment with about a third of the
+// lights on, as places in SMCStripButtons.
+func LightSample(pattern string) []int {
+	var on []int
+	switch pattern {
+	case "", "off":
+	case "blink", "breathe":
+		on = LightFrame("on", 0)
+	case "eq":
+		on = EQFrame([gridCols]float64{.9, .7, .8, .5, .6, .35, .4, .2})
+	case "eq2":
+		on = EQFrame([gridCols]float64{.3, .55, .85, 1, 1, .85, .55, .3})
+	case "eqgame":
+		on = EQFrame([gridCols]float64{1, .4, .3, .7, .75, .3, .5, .9})
+	case "clock":
+		on = ClockFrame(time.Date(2026, 1, 1, 10, 47, 36, 0, time.UTC))
+	default:
+		const third = 11
+		for i := range 60 {
+			if f := LightFrame(pattern, float64(i)/10); i == 0 || abs(len(f)-third) < abs(len(on)-third) {
+				on = f
+			}
+		}
+	}
+	buttons := SMCStripButtons()
+	places := make([]int, len(on))
+	for i, id := range on {
+		places[i] = slices.Index(buttons, id)
+	}
+	return places
+}
+
 // triangle runs 0, 1 ... top, top-1 ... 1, 0, 1 ... as n grows.
 func triangle(n, top int) int {
 	n %= 2 * top

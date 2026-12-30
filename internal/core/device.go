@@ -103,8 +103,15 @@ func (d Device) WithFields(from Device, fields []string) Device {
 			d.Previous = from.Previous
 		case "controls":
 			d.Controls = from.Controls
+		case "layout":
+			d.Layout = from.Layout
+		case "profiles":
+			d.Profiles = from.Profiles
+		case "profile":
+			d.Active = from.Active
 		}
 	}
+	d.Active = min(max(d.Active, 0), len(d.Profiles)-1)
 	return d
 }
 

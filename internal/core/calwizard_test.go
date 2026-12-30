@@ -47,8 +47,11 @@ func TestWizardReadsBothEndsThenFindsEachPot(t *testing.T) {
 	if s := r.c.State(); s.Stage != CalFind || s.Control != 0 || s.Index != 0 {
 		t.Fatalf("after the 100%% reading = %+v", s)
 	}
+	if s := r.c.State(); len(s.Found) != 0 {
+		t.Fatalf("found %v before any control was", s.Found)
+	}
 	r.move(2, 9)
-	if s := r.c.State(); s.Stage != CalFind || s.Control != 1 {
+	if s := r.c.State(); s.Stage != CalFind || s.Control != 1 || !reflect.DeepEqual(s.Found, []int{0}) {
 		t.Fatalf("after the first knob = %+v, want the next one", s)
 	}
 	r.move(1, 1010)

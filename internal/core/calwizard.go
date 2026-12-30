@@ -56,6 +56,8 @@ type CalState struct {
 	Other   int
 	Index   int
 	Total   int
+	// Found is the controls this run is done with that have an input.
+	Found []int
 }
 
 const (
@@ -308,6 +310,11 @@ func (c *Calibration) press(input int) {
 func (c *Calibration) State() CalState {
 	k := c.current()
 	s := CalState{Control: k, Stage: CalDone, Index: c.pos, Total: len(c.order), Warning: c.warning, Other: c.other}
+	for _, i := range c.order[:c.pos] {
+		if c.controls[i].Input >= 0 {
+			s.Found = append(s.Found, i)
+		}
+	}
 	switch {
 	case c.stage != "":
 		s.Stage = c.stage

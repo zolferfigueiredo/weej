@@ -1,6 +1,7 @@
 package core
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -232,6 +233,13 @@ func (e *Engine) UnmuteAll(setup Setup) int {
 	}
 	e.muted = map[int]bool{}
 	return n
+}
+
+// Muted lists the muted columns.
+func (e *Engine) Muted() []int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return slices.Sorted(maps.Keys(e.muted))
 }
 
 func (e *Engine) ToggleMute(col int, setup Setup) bool {

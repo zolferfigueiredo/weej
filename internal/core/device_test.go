@@ -12,16 +12,22 @@ import (
 func TestWithFieldsTakesOnlyTheFieldsNamed(t *testing.T) {
 	saved := NewDevice("d1", "Desk", DeviceDIY, 2, 0, 0, "Default")
 	draft := saved
-	draft.View, draft.Name, draft.Active = ViewList, "Renamed", 1
-	draft.Profiles = append(slices.Clone(saved.Profiles), DeviceProfile{Name: "Unapplied"})
+	draft.Name, draft.Active = "Renamed", 1
+	draft.Profiles = append(slices.Clone(saved.Profiles), DeviceProfile{Name: "Second"})
 	draft.Layout = [][]int{{1, 0}}
 
-	got := saved.WithFields(draft, []string{"view"})
-	if got.View != ViewList {
-		t.Errorf("view = %q, want list", got.View)
+	got := saved.WithFields(draft, []string{"layout"})
+	if !reflect.DeepEqual(got.Layout, draft.Layout) {
+		t.Errorf("layout = %v, want the draft's", got.Layout)
 	}
-	if got.Name != "Desk" || got.Active != 0 || len(got.Profiles) != 1 || !reflect.DeepEqual(got.Layout, saved.Layout) {
-		t.Errorf("WithFields(view) took more than the view: %+v", got)
+	if got.Name != "Desk" || got.Active != 0 || len(got.Profiles) != 1 {
+		t.Errorf("WithFields(layout) took more than the layout: %+v", got)
+	}
+	if got := saved.WithFields(draft, []string{"profile", "profiles"}); got.Active != 1 || len(got.Profiles) != 2 {
+		t.Errorf("profile and profiles = %d of %d, want 1 of 2", got.Active, len(got.Profiles))
+	}
+	if got := draft.WithFields(saved, []string{"profiles"}); got.Active != 0 {
+		t.Errorf("active = %d with one profile left, want 0", got.Active)
 	}
 }
 
