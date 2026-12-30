@@ -1,11 +1,13 @@
 #!/bin/sh
-# Blocks direct commits to main, and em or en dashes in catalogs and web files people read.
+# Blocks direct commits to main and dev, a branch called beta, and em or en dashes in catalogs and web files people read.
 # run.bat turns this on (core.hooksPath is local config, so it doesn't travel with a clone).
 
-if [ "$(git symbolic-ref --short HEAD 2>/dev/null)" = "main" ]; then
-    echo "Refusing to commit directly to main. Use a branch." >&2
-    exit 1
-fi
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+case "$branch" in
+  main | master | dev | beta)
+    echo "Direct commits to $branch are blocked. Create a branch and open a pull request." >&2
+    exit 1 ;;
+esac
 
 em_dash=$(printf '\342\200\224')
 en_dash=$(printf '\342\200\223')
