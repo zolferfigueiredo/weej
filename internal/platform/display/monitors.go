@@ -16,6 +16,7 @@ import (
 type Monitor struct {
 	Screen            int    // 0-based index among externals left to right; -1 for the built-in panel
 	Name              string // friendly name, e.g. "DELL U2719DC"
+	ID                string // the same each time it is plugged in where it was
 	Rect, Work        image.Rectangle
 	Internal, Primary bool
 	Handle            uintptr // HMONITOR
@@ -134,6 +135,7 @@ type displayConfigTargetDeviceName struct {
 type targetInfo struct {
 	internal bool
 	name     string
+	path     string
 }
 
 func Monitors() []Monitor {
@@ -148,6 +150,7 @@ func Monitors() []Monitor {
 		device   string
 		internal bool
 		name     string
+		id       string
 		dpi      int
 	}
 
@@ -163,6 +166,10 @@ func Monitors() []Monitor {
 		if name == "" {
 			name = mi.device
 		}
+		id := t.path
+		if id == "" {
+			id = mi.device
+		}
 		raws = append(raws, raw{
 			handle:   h,
 			rect:     mi.rcMonitor,
@@ -171,6 +178,7 @@ func Monitors() []Monitor {
 			device:   mi.device,
 			internal: t.internal,
 			name:     name,
+			id:       id,
 			dpi:      getMonitorDPI(h),
 		})
 		displays = append(displays, core.Display{
@@ -201,6 +209,7 @@ func Monitors() []Monitor {
 		out = append(out, Monitor{
 			Screen:   screen,
 			Name:     r.name,
+			ID:       r.id,
 			Rect:     image.Rect(int(r.rect.Left), int(r.rect.Top), int(r.rect.Right), int(r.rect.Bottom)),
 			Work:     image.Rect(int(r.work.Left), int(r.work.Top), int(r.work.Right), int(r.work.Bottom)),
 			Internal: r.internal,
@@ -322,9 +331,11 @@ func queryDisplayTargets() map[string]targetInfo {
 			if !ok {
 				continue
 			}
+			name, path := targetNames(p.TargetInfo.AdapterId, p.TargetInfo.Id)
 			result[device] = targetInfo{
 				internal: isInternalTechnology(p.TargetInfo.OutputTechnology),
-				name:     targetFriendlyName(p.TargetInfo.AdapterId, p.TargetInfo.Id),
+				name:     name,
+				path:     path,
 			}
 		}
 		return result
@@ -345,7 +356,8 @@ func sourceGdiDeviceName(adapterId windows.LUID, id uint32) (string, bool) {
 	return windows.UTF16ToString(req.ViewGdiDeviceName[:]), true
 }
 
-func targetFriendlyName(adapterId windows.LUID, id uint32) string {
+// targetNames is a monitor's friendly name and its device path, which tells two of the same model apart.
+func targetNames(adapterId windows.LUID, id uint32) (name, path string) {
 	var req displayConfigTargetDeviceName
 	req.Header.Type = displayConfigDeviceInfoGetTargetName
 	req.Header.Size = uint32(unsafe.Sizeof(req))
@@ -353,9 +365,9 @@ func targetFriendlyName(adapterId windows.LUID, id uint32) string {
 	req.Header.Id = id
 	ret, _, _ := procDisplayConfigGetDeviceInfo.Call(uintptr(unsafe.Pointer(&req)))
 	if ret != 0 {
-		return ""
+		return "", ""
 	}
-	return windows.UTF16ToString(req.MonitorFriendlyDeviceName[:])
+	return windows.UTF16ToString(req.MonitorFriendlyDeviceName[:]), windows.UTF16ToString(req.MonitorDevicePath[:])
 }
 
 func isInternalTechnology(tech uint32) bool {

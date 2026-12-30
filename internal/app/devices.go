@@ -355,17 +355,20 @@ func (app *App) runButtonAction(action core.ButtonAction, r *runner, d core.Devi
 		muted := r.engine.ToggleMute(k, d.EngineSetup())
 		r.midiPort().SetLED(key, muted)
 	}
-	if path, ok := action.OpenApp(); ok && !winui.FocusApp(core.ExeName(path)) {
-		launch(path)
+	if target, ok := action.OpenApp(); ok {
+		app.openApp(target)
 	}
 	if exe, ok := action.CloseApp(); ok {
-		winui.CloseApp(exe)
+		app.closeApp(exe)
 	}
 	if url, ok := action.URL(); ok {
 		openURL(url)
 	}
 	if keys, ok := action.Keys(); ok {
 		winui.SendShortcut(keys.Mods, keys.VK)
+	}
+	if keys, ok := action.ClaudeKeys(); ok {
+		app.pressClaude(action, keys)
 	}
 	if i, ok := action.Profile(); ok {
 		app.loop.Invoke(func() { app.setProfiles([]core.HotkeyTarget{{Device: d.ID, Profile: i}}) })
@@ -576,7 +579,7 @@ func (app *App) requestReconnect(id string) {
 }
 
 // stopRunners stops every board, waiting up to a second so the MIDI ones can put their lights
-// out and keep their faders' positions.
+// out.
 func (app *App) stopRunners() {
 	app.mu.Lock()
 	runners := app.runners

@@ -17,7 +17,9 @@ import (
 
 func (app *App) setupTray(l *winui.Loop) {
 	app.tray = l.NewTray(func() { app.openSettings("") }, app.showTrayMenu, app.onBalloonClick)
-	app.hud = l.NewHUD()
+	app.hud = l.NewHUD(app.dropFaces)
+	app.shades = l.NewShades(app.hud)
+	l.OnDisplayChange(app.placeShades)
 	l.OnThemeChange(func() {
 		app.refreshTray()
 		app.applyThemeToWebWindows()
@@ -63,6 +65,7 @@ func (app *App) refreshTrayNow() {
 	app.tray.Show()
 	if !s.TrayTipShown {
 		app.tray.Balloon(app.tr("tray_tip_title"), app.tr("tray_tip"))
+		app.balloonClick = nil
 		next := app.snapshotSettings()
 		next.TrayTipShown = true
 		if err := app.persistSettings(next); err != nil {

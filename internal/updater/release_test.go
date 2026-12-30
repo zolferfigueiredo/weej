@@ -19,7 +19,7 @@ func TestCheckParsesFeed(t *testing.T) {
 	}))
 	defer server.Close()
 
-	rel, err := Check(context.Background(), server.URL+"/")
+	rel, err := Check(context.Background(), server.URL+"/", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestCheckRejectsNon200(t *testing.T) {
 	}))
 	defer server.Close()
 
-	if _, err := Check(context.Background(), server.URL+"/"); err == nil {
+	if _, err := Check(context.Background(), server.URL+"/", false); err == nil {
 		t.Error("want an error for a 404 feed")
 	}
 }
@@ -46,7 +46,7 @@ func TestCheckRejectsNonObjectFeed(t *testing.T) {
 	}))
 	defer server.Close()
 
-	if _, err := Check(context.Background(), server.URL+"/"); err == nil {
+	if _, err := Check(context.Background(), server.URL+"/", false); err == nil {
 		t.Error("want an error for a non-object feed")
 	}
 }

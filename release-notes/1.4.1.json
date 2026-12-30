@@ -1,0 +1,16 @@
+{
+  "version": "1.4.1",
+  "date": "2026-10-05",
+  "de": ["Das Menü der Aufgaben eines Reglers bleibt im Einstellungsfenster."],
+  "en": ["The menu of a knob’s jobs stays inside the Settings window."],
+  "es": ["El menú de funciones de un control se queda dentro de la ventana de Ajustes."],
+  "fr": ["Le menu des fonctions d’un bouton reste dans la fenêtre des Réglages."],
+  "it": ["Il menu delle funzioni di una manopola resta dentro la finestra Impostazioni."],
+  "ja": ["ノブの機能メニューが設定ウインドウの中に収まるようになりました。"],
+  "ko": ["노브의 기능 메뉴가 설정 창 안에 표시됩니다."],
+  "pl": ["Menu funkcji pokrętła mieści się w oknie Ustawień."],
+  "pt": ["O menu de funções de um botão fica dentro da janela de Ajustes."],
+  "ru": ["Меню задач ручки остаётся внутри окна настроек."],
+  "uk": ["Меню завдань ручки лишається всередині вікна параметрів."],
+  "zh": ["旋钮的功能菜单会留在设置窗口之内。"]
+}

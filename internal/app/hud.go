@@ -17,7 +17,6 @@ import (
 	"github.com/zolferfigueiredo/weej/internal/platform/audio"
 	"github.com/zolferfigueiredo/weej/internal/platform/display"
 	"github.com/zolferfigueiredo/weej/internal/platform/sys"
-	"github.com/zolferfigueiredo/weej/internal/ui/winui"
 )
 
 type parsedFont = opentype.Font
@@ -108,6 +107,25 @@ func (app *App) showNameHUD(name string, index, count int, icon func(scale float
 		})
 		app.hud.Show(monitorKey(mon), mon.Work, scale, bmp)
 	})
+}
+
+// shadeScreen dims a screen whose own brightness can't be set to percent, or no longer at 100.
+func (app *App) shadeScreen(id string, percent int) {
+	app.loop.Invoke(func() {
+		app.shades.Set(id, core.ShadeAlpha(percent))
+		app.placeShades()
+	})
+}
+
+func (app *App) placeShades() {
+	if app.shades.None() {
+		return
+	}
+	screens := map[string]image.Rectangle{}
+	for _, m := range display.Monitors() {
+		screens[m.ID] = m.Rect
+	}
+	app.shades.Place(screens)
 }
 
 func monitorKey(m display.Monitor) string {
@@ -223,7 +241,7 @@ func (app *App) exeIcon(path string, px int) *image.NRGBA {
 	if ok {
 		return icon
 	}
-	icon = winui.ExeIcon(path, px)
+	icon = app.readIcon(path, px)
 	app.appCacheMu.Lock()
 	app.exeIcons[key] = icon
 	app.appCacheMu.Unlock()
@@ -256,6 +274,14 @@ func (app *App) faceAt(scale float64) font.Face {
 	}
 	app.faceCache[key] = f
 	return f
+}
+
+// dropFaces lets the HUD's font go once the HUD has faded, as a parsed font holds the whole file;
+// the next HUD reads it again, in well under a millisecond.
+func (app *App) dropFaces() {
+	app.faceMu.Lock()
+	app.faceFont, app.faceCache = nil, nil
+	app.faceMu.Unlock()
 }
 
 func loadHUDFont() *parsedFont {

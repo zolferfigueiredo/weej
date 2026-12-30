@@ -19,6 +19,9 @@ export const S = {
   // Whether the Boards tab's toolbar menu is open.
   menu: false,
   dialog: null,
+  // pickSearch is what is typed in the search above a control's list, of naming the control, so
+  // another control's list starts unsearched.
+  pickSearch: { of: "", query: "" },
   // recording is { field, device, dialog }: dialog when the gear's dialog owns the shortcut.
   recording: null,
   status: {},
@@ -29,7 +32,12 @@ export const S = {
   importNote: "",
   // setup is { total, done } while boards are set up one after another, from the first start.
   setup: null,
+  // appNames names the apps buttons open and close, by what follows "open:" or "close:".
   appNames: {},
+  // apps is { list, open, playing } once Go has sent the apps to choose from: open and playing are
+  // the exes in use. appIcons is their icons, by id.
+  apps: null,
+  appIcons: {},
   render: () => {},
 };
 
@@ -70,15 +78,10 @@ export function deviceById(id, from = S.draft) {
   return devices(from).find((d) => d.id === id) || null;
 }
 
-// The boards the Boards tab lists: the connected ones.
-export function shownBoards() {
-  return devices().filter((d) => statusOf(d.id).connected);
-}
-
-// The board the Boards tab shows: the one picked while it is connected, else the first that is.
+// The board the Boards tab shows: the one picked, else the first connected one, else the first.
 export function currentBoard() {
-  const shown = shownBoards();
-  return shown.find((d) => d.id === S.board) || shown[0] || null;
+  const all = devices();
+  return all.find((d) => d.id === S.board) || all.find((d) => statusOf(d.id).connected) || all[0] || null;
 }
 
 export function isSMC(d) {
@@ -92,6 +95,15 @@ export function activeProfile(d) {
 export function profileLabel(d, i) {
   const p = d.profiles[i];
   return p && p.name ? p.name : t("profile_n", { n: String(i + 1) });
+}
+
+// name, or when names has it already, the next number after it that is free: "Default 2".
+export function freeName(names, name) {
+  if (!names.includes(name)) return name;
+  const [, base, number] = /^(.*\S) (\d+)$/.exec(name) || [null, name, "1"];
+  let n = Number(number) + 1;
+  while (names.includes(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
 }
 
 export function statusOf(id) {

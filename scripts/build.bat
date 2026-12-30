@@ -2,7 +2,7 @@
 rem Builds build\WeeJ.exe. Pass --console for a build that keeps its console window, and --fast to skip the
 rem tests (run.bat uses both).
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "GO=go"
 where go >nul 2>nul

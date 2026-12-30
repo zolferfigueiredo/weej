@@ -41,6 +41,7 @@ func (app *App) setup(l *winui.Loop) {
 		settings.ChangeLog = true
 	}
 	app.changes.Set(settings.ChangeLog)
+	settings = settings.ForVersion(core.AppVersion)
 	app.replaceSettings(settings)
 	if err := app.persistSettings(settings); err != nil {
 		app.log("Could not save settings: " + err.Error())
@@ -55,7 +56,7 @@ func (app *App) setup(l *winui.Loop) {
 		app.log("Could not start the audio worker: " + err.Error())
 	}
 	app.audio = audioW
-	app.ddc = display.NewDDC(app.log)
+	app.ddc = display.NewDDC(app.log, app.shadeScreen)
 	app.via = via.NewVIA(app.log)
 	app.zoom = zoom.New(app.log)
 	app.nightlight = nightlight.New(app.log)
@@ -69,6 +70,9 @@ func (app *App) setup(l *winui.Loop) {
 	l.Hotkeys().OnHotkey(app.onHotkey)
 	app.registerHotkeys(settings)
 	app.syncRunners(settings.Devices)
+	if needsStartApps(settings.Devices) {
+		app.refreshStartApps(nil)
+	}
 	app.keepAppVolumes(settings)
 	app.applyLights(settings.Devices)
 	// A first start has no boards yet, so Settings opens on setting them up.

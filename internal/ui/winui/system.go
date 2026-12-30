@@ -67,9 +67,9 @@ func SleepPC() {
 func ScreensOff() { procPostMessageW.Call(hwndBroadcast, wmSysCommand, scMonitorPower, 2) }
 
 // FocusApp brings the main window of a running app to the front and reports whether it found
-// one. exe is a file name such as "spotify.exe".
-func FocusApp(exe string) bool {
-	wins := appWindows(exe)
+// one. exe is a file name such as "spotify.exe", and id the app's in the Start menu, if known.
+func FocusApp(exe, id string) bool {
+	wins := appWindows(exe, id)
 	if len(wins) == 0 {
 		return false
 	}
@@ -92,16 +92,15 @@ func FocusApp(exe string) bool {
 }
 
 // CloseApp asks every main window of a running app to close, as its X button would.
-func CloseApp(exe string) {
-	for _, hwnd := range appWindows(exe) {
+func CloseApp(exe, id string) {
+	for _, hwnd := range appWindows(exe, id) {
 		procPostMessageW.Call(uintptr(hwnd), wmClose, 0, 0)
 	}
 }
 
 var (
 	findMu     sync.Mutex
-	findExe    string
-	findResult []windows.HWND
+	findResult []foundWindow
 	// One callback for every search, since Go never frees callbacks.
 	findWindow = windows.NewCallback(func(hwnd windows.HWND, _ uintptr) uintptr {
 		if !windows.IsWindowVisible(hwnd) {
@@ -113,25 +112,71 @@ var (
 		if n, _, _ := procGetWindowTextLength.Call(uintptr(hwnd)); n == 0 {
 			return 1
 		}
+		if windowClass(hwnd) == frameContent {
+			return 1
+		}
 		var pid uint32
 		_, _ = windows.GetWindowThreadProcessId(hwnd, &pid)
-		if strings.EqualFold(processExe(pid), findExe) {
-			findResult = append(findResult, hwnd)
+		w := foundWindow{hwnd: hwnd, path: processPath(pid)}
+		if strings.EqualFold(filepath.Base(w.path), frameHost) {
+			// Windows keeps the frames of apps that aren't open, only out of sight.
+			if cloaked(hwnd) {
+				return 1
+			}
+			w.id = windowAppID(hwnd)
+		}
+		if w.path != "" {
+			findResult = append(findResult, w)
 		}
 		return 1
 	})
 )
 
-// appWindows lists the visible, titled, unowned top-level windows of every process running exe.
-func appWindows(exe string) []windows.HWND {
+// frameHost is the exe whose windows hold those of some Store apps, such as Calculator, and
+// frameContent the class of the one held, which leaves its frame while that is minimised.
+const (
+	frameHost    = "ApplicationFrameHost.exe"
+	frameContent = "Windows.UI.Core.CoreWindow"
+)
+
+func windowClass(hwnd windows.HWND) string {
+	buf := make([]uint16, 256)
+	n, err := windows.GetClassName(hwnd, &buf[0], int32(len(buf)))
+	if err != nil {
+		return ""
+	}
+	return windows.UTF16ToString(buf[:n])
+}
+
+// foundWindow is a window and the path of the exe it belongs to, with the Start menu ID of the app
+// in it when that exe is only its frame.
+type foundWindow struct {
+	hwnd windows.HWND
+	path string
+	id   string
+}
+
+// mainWindows lists the visible, titled, unowned top-level windows there are.
+func mainWindows() []foundWindow {
 	findMu.Lock()
 	defer findMu.Unlock()
-	findExe, findResult = exe, nil
+	findResult = nil
 	_ = windows.EnumWindows(findWindow, nil)
 	return findResult
 }
 
-func processExe(pid uint32) string {
+// appWindows lists the main windows of every process running exe, and those holding the app id.
+func appWindows(exe, id string) []windows.HWND {
+	var out []windows.HWND
+	for _, w := range mainWindows() {
+		if strings.EqualFold(filepath.Base(w.path), exe) || (id != "" && strings.EqualFold(w.id, id)) {
+			out = append(out, w.hwnd)
+		}
+	}
+	return out
+}
+
+func processPath(pid uint32) string {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
 		return ""
@@ -142,5 +187,5 @@ func processExe(pid uint32) string {
 	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &n); err != nil {
 		return ""
 	}
-	return filepath.Base(windows.UTF16ToString(buf[:n]))
+	return windows.UTF16ToString(buf[:n])
 }

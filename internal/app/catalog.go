@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -15,7 +16,6 @@ import (
 	"github.com/zolferfigueiredo/weej/internal/core"
 	"github.com/zolferfigueiredo/weej/internal/draw"
 	"github.com/zolferfigueiredo/weej/internal/platform/display"
-	"github.com/zolferfigueiredo/weej/internal/ui/winui"
 )
 
 type catalogEntry struct {
@@ -97,6 +97,21 @@ func (app *App) actionIcons() map[string]string {
 		string(core.ActionPreviousLights):  icon(draw.GlyphBulb),
 		string(core.ActionLightsOn):        icon(draw.GlyphBulbOn),
 		string(core.ActionLightsOff):       icon(draw.GlyphBulbOff),
+		string(core.ActionClaudeAllow):     icon(draw.GlyphCheck),
+		string(core.ActionClaudeDeny):      icon(draw.GlyphCross),
+		string(core.ActionClaudeStop):      icon(draw.GlyphStop),
+		string(core.ActionClaudeAlways):    icon(draw.GlyphDoubleCheck),
+		string(core.ActionClaudeDictate):   icon(draw.GlyphMic),
+		string(core.ActionClaudeNew):       icon(draw.GlyphPlus),
+		string(core.ActionClaudePrevious):  icon(draw.GlyphArrowLeft),
+		string(core.ActionClaudeNext):      icon(draw.GlyphArrowRight),
+		string(core.ActionClaudeChanges):   icon(draw.GlyphChanges),
+		string(core.ActionClaudeFiles):     icon(draw.GlyphFolder),
+		string(core.ActionClaudeTerminal):  icon(draw.GlyphTerminal),
+		string(core.ActionClaudeBrowser):   icon(draw.GlyphGlobe),
+		string(core.ActionClaudeSideChat):  icon(draw.GlyphChat),
+		string(core.ActionClaudeMode):      icon(draw.GlyphList),
+		string(core.ActionClaudeModel):     icon(draw.GlyphList),
 		"open:":                            icon(draw.GlyphApp),
 		"close:":                           icon(draw.GlyphCloseApp),
 		"url:":                             icon(draw.GlyphGlobe),
@@ -206,6 +221,9 @@ func (app *App) resolveAppPath(exe string) string {
 		return ""
 	}
 	installed := app.installed[exe]
+	if i := slices.IndexFunc(app.startApps, func(e core.AppEntry) bool { return e.Exe == exe && e.Path != "" }); i >= 0 {
+		installed = app.startApps[i].Path
+	}
 	stale := time.Since(app.installedAt) > installedMaxAge
 	app.appCacheMu.Unlock()
 
@@ -265,7 +283,9 @@ func (app *App) resolveApp(exe string) string {
 
 	name := ""
 	path := app.resolveAppPath(exe)
-	if path != "" {
+	if e, ok := app.startAppByExe(exe); ok {
+		name = e.Name
+	} else if path != "" {
 		name = fileDescription(path)
 	}
 	if name == "" {
@@ -300,7 +320,7 @@ func (app *App) appIconDataURLFor(exe string) string {
 
 	path := app.resolveAppPath(exe)
 	if path != "" {
-		if img := winui.ExeIcon(path, 32); img != nil {
+		if img := app.readIcon(path, 32); img != nil {
 			url := pngDataURL(img)
 			app.appCacheMu.Lock()
 			app.appIcon[exe] = url

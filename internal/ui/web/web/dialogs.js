@@ -1,5 +1,6 @@
-// The dialogs: a board's settings (its gear), adding a board, calibrating one, and asking before
-// anything is removed.
+// The dialogs: a board's settings (its gear), adding a board, calibrating one, choosing an app, and
+// asking before anything is removed.
+import { appsDialog } from "./apps.js";
 import { t } from "./bridge.js";
 import { shortcutControl } from "./pickers.js";
 import { S, alsoUsedBy, clampIndex, clone, controlName, deviceById, devices, esc, escAttr, statusOf } from "./state.js";
@@ -20,6 +21,7 @@ export function renderDialog() {
   else if (dlg.kind === "add") html = addDialog(dlg);
   else if (dlg.kind === "wizard") html = wizardDialog(dlg);
   else if (dlg.kind === "profile") html = profileDialog(dlg);
+  else if (dlg.kind === "apps") html = appsDialog(dlg);
   else html = confirmDialog(dlg);
   document.getElementById("root").insertAdjacentHTML("beforeend", `<div class="dialog-scrim">${html}</div>`);
 }

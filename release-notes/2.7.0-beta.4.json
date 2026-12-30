@@ -1,0 +1,16 @@
+{
+  "version": "2.7.0-beta.4",
+  "date": "2026-11-12",
+  "de": ["Ein Arduino-Messwert, der um mehr als 10 % springt, wartet auf den nächsten zur Bestätigung, sodass ein Ausreißer nie die Lautstärke erreicht.", "Ein Schalter Änderungsprotokoll in den Einstellungen schreibt jeden Pegel auf, der sich ändert, und was ihn geändert hat, um herauszufinden, warum sich einer von selbst bewegt."],
+  "en": ["An Arduino reading that jumps more than 10% waits for the next one to confirm it, so a stray reading never reaches the volume.", "A Change log switch in Settings writes down each level that changes and what changed it, to find out why one moves by itself."],
+  "es": ["Una lectura del Arduino que salta más de un 10% espera a la siguiente para confirmarse, así que una lectura suelta nunca llega al volumen.", "Un interruptor Registro de cambios en Ajustes anota cada nivel que cambia y qué lo cambió, para saber por qué uno se mueve solo."],
+  "fr": ["Une mesure de l’Arduino qui saute de plus de 10 % attend la suivante pour être confirmée, si bien qu’une mesure parasite n’atteint jamais le volume.", "Un interrupteur Journal des changements dans les Réglages note chaque niveau qui change et ce qui l’a changé, pour comprendre pourquoi l’un bouge tout seul."],
+  "it": ["Una lettura dell’Arduino che salta di oltre il 10% aspetta la successiva per conferma, così una lettura sbagliata non arriva mai al volume.", "Un interruttore Registro delle modifiche in Impostazioni annota ogni livello che cambia e cosa lo ha cambiato, per capire perché uno si muove da solo."],
+  "ja": ["Arduino の値が 10% を超えて跳ねたときは次の値で確認するまで待つので、外れた値が音量に届くことはありません。", "設定の「変更ログ」スイッチで、変わったレベルと変えたものを記録し、勝手に動く理由を調べられます。"],
+  "ko": ["Arduino 값이 10% 넘게 튀면 다음 값으로 확인될 때까지 기다리므로, 잘못 읽힌 값이 음량에 닿지 않습니다.", "설정의 변경 기록 스위치로 바뀐 값과 바꾼 원인을 기록해, 저절로 움직이는 이유를 알아낼 수 있습니다."],
+  "pl": ["Odczyt z Arduino, który skacze o ponad 10%, czeka na następny jako potwierdzenie, więc przypadkowy odczyt nigdy nie dociera do głośności.", "Przełącznik Dziennik zmian w Ustawieniach zapisuje każdy poziom, który się zmienia, i co go zmieniło, aby ustalić, dlaczego któryś rusza się sam."],
+  "pt": ["Uma leitura do Arduino que salta mais de 10% espera a próxima para confirmar, então uma leitura errada nunca chega ao volume.", "Um interruptor Registo de alterações nos Ajustes anota cada nível que muda e o que o mudou, para descobrir por que um se move sozinho."],
+  "ru": ["Показание Arduino, которое скачет больше чем на 10%, ждёт следующего для подтверждения, поэтому случайное показание никогда не доходит до громкости.", "Переключатель Журнал изменений в настройках записывает каждый изменившийся уровень и что его изменило, чтобы понять, почему какой-то двигается сам."],
+  "uk": ["Показ Arduino, що стрибає більш ніж на 10%, чекає наступного для підтвердження, тож випадковий показ ніколи не доходить до гучності.", "Перемикач Журнал змін у параметрах записує кожен змінений рівень і що його змінило, щоб з’ясувати, чому якийсь рухається сам."],
+  "zh": ["Arduino 读数跳变超过 10% 时，会等下一个读数确认，因此偶发的错误读数绝不会影响音量。", "设置中的“更改日志”开关会记录每个变化的数值及其原因，以便找出数值为何自己变化。"]
+}

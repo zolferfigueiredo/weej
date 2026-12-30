@@ -54,6 +54,21 @@ const (
 	ActionPreviousLights  ButtonAction = "lights.previous"
 	ActionLightsOn        ButtonAction = "lights.on"
 	ActionLightsOff       ButtonAction = "lights.off"
+	ActionClaudeAllow     ButtonAction = "claude.allow"
+	ActionClaudeAlways    ButtonAction = "claude.always"
+	ActionClaudeDeny      ButtonAction = "claude.deny"
+	ActionClaudeStop      ButtonAction = "claude.stop"
+	ActionClaudeDictate   ButtonAction = "claude.dictate"
+	ActionClaudeNew       ButtonAction = "claude.new"
+	ActionClaudePrevious  ButtonAction = "claude.previous"
+	ActionClaudeNext      ButtonAction = "claude.next"
+	ActionClaudeChanges   ButtonAction = "claude.changes"
+	ActionClaudeFiles     ButtonAction = "claude.files"
+	ActionClaudeTerminal  ButtonAction = "claude.terminal"
+	ActionClaudeBrowser   ButtonAction = "claude.browser"
+	ActionClaudeSideChat  ButtonAction = "claude.sidechat"
+	ActionClaudeMode      ButtonAction = "claude.mode"
+	ActionClaudeModel     ButtonAction = "claude.model"
 
 	// These carry a setting after the prefix; settings.js keys its controls off the same prefixes.
 	muteActionPrefix    = "mute:"
@@ -133,6 +148,43 @@ func (a ButtonAction) Keys() (Shortcut, bool) {
 	return Shortcut{VK: uint16(vk), Mods: uint16(mods), Key: parts[2]}, true
 }
 
+// ClaudeKeys is what a Claude action presses in the Claude app, on a US keyboard. Ctrl+Enter allows a
+// request or sends the main suggested reply. Escape denies the request shown, and stops Claude when
+// there is none.
+func (a ButtonAction) ClaudeKeys() (Shortcut, bool) {
+	switch a {
+	case ActionClaudeAllow:
+		return Shortcut{VK: 0x0D, Mods: ModControl, Key: "Enter"}, true
+	case ActionClaudeAlways:
+		return Shortcut{VK: 0x0D, Mods: ModControl | ModShift, Key: "Enter"}, true
+	case ActionClaudeDeny, ActionClaudeStop:
+		return Shortcut{VK: 0x1B, Key: "Escape"}, true
+	case ActionClaudeDictate:
+		return Shortcut{VK: 'D', Mods: ModControl, Key: "D"}, true
+	case ActionClaudeNew:
+		return Shortcut{VK: 'N', Mods: ModControl, Key: "N"}, true
+	case ActionClaudePrevious:
+		return Shortcut{VK: 0xDB, Mods: ModControl | ModShift, Key: "["}, true
+	case ActionClaudeNext:
+		return Shortcut{VK: 0xDD, Mods: ModControl | ModShift, Key: "]"}, true
+	case ActionClaudeChanges:
+		return Shortcut{VK: 'D', Mods: ModControl | ModShift, Key: "D"}, true
+	case ActionClaudeFiles:
+		return Shortcut{VK: 'F', Mods: ModControl | ModShift, Key: "F"}, true
+	case ActionClaudeTerminal:
+		return Shortcut{VK: 0xC0, Mods: ModControl, Key: "`"}, true
+	case ActionClaudeBrowser:
+		return Shortcut{VK: 'P', Mods: ModControl | ModShift, Key: "P"}, true
+	case ActionClaudeSideChat:
+		return Shortcut{VK: 0xBA, Mods: ModControl, Key: ";"}, true
+	case ActionClaudeMode:
+		return Shortcut{VK: 'M', Mods: ModControl | ModShift, Key: "M"}, true
+	case ActionClaudeModel:
+		return Shortcut{VK: 'I', Mods: ModControl | ModShift, Key: "I"}, true
+	}
+	return Shortcut{}, false
+}
+
 func (a ButtonAction) Profile() (int, bool) {
 	rest, ok := a.param(profileActionPrefix)
 	if !ok {
@@ -147,7 +199,10 @@ func (a ButtonAction) Valid() bool {
 		ActionNextTrack, ActionVolumeUp, ActionVolumeDown, ActionMuteAll, ActionMuteMic,
 		ActionNightLight, ActionScreensOff, ActionLockPC, ActionSleepPC, ActionNextProfile,
 		ActionPreviousProfile, ActionOpenSettings, ActionNextLights, ActionPreviousLights,
-		ActionLightsOn, ActionLightsOff:
+		ActionLightsOn, ActionLightsOff, ActionClaudeAllow, ActionClaudeAlways, ActionClaudeDeny,
+		ActionClaudeStop, ActionClaudeDictate, ActionClaudeNew, ActionClaudePrevious, ActionClaudeNext,
+		ActionClaudeChanges, ActionClaudeFiles, ActionClaudeTerminal, ActionClaudeBrowser,
+		ActionClaudeSideChat, ActionClaudeMode, ActionClaudeModel:
 		return true
 	}
 	_, mute := a.MuteKnob()
@@ -172,7 +227,9 @@ func DefaultMixerButtons() ButtonMap {
 // moved yet reads -1, since its position is unknown until the mixer sends it.
 type MixerState struct {
 	values []int
-	// The last pitch bend each fader sent, as it came: what stops the LED over it blinking.
+	// The last pitch bend each fader sent, as it came: what stops the LED over it blinking. Only from
+	// this connection: a position from before is wrong once the fader has moved on another computer,
+	// and a wrong one starts a blink that nothing stops.
 	pitch   [8][2]int
 	pitchOK [8]bool
 	last    int
@@ -194,13 +251,17 @@ func (m *MixerState) Pitch(strip int) (lsb, msb int, ok bool) {
 	return m.pitch[strip][0], m.pitch[strip][1], m.pitchOK[strip]
 }
 
-// SetPitch takes a fader's position from before, for its LED; its value stays unknown until it
-// moves.
-func (m *MixerState) SetPitch(strip, lsb, msb int) {
-	if strip >= 0 && strip < len(m.pitch) {
-		m.pitch[strip], m.pitchOK[strip] = [2]int{lsb & 0x7F, msb & 0x7F}, true
+// HearPitch takes the position in a fader's pitch bend, for its LED. It has to have every one,
+// even a move LightGuard drops, since the mixer checks its LED against its latest reading.
+func (m *MixerState) HearPitch(msg uint32) {
+	if msg&0xF8 == 0xE0 {
+		strip := msg & 0x07
+		m.pitch[strip], m.pitchOK[strip] = [2]int{int(msg>>8) & 0x7F, int(msg>>16) & 0x7F}, true
 	}
 }
+
+// ForgetPitch is for a mixer that changes mode: a fader moving in CC mode sends no pitch bend.
+func (m *MixerState) ForgetPitch() { m.pitchOK = [8]bool{} }
 
 // LastChanged is the column the last Feed changed, or -1.
 func (m *MixerState) LastChanged() int { return m.last }
@@ -230,8 +291,6 @@ func (m *MixerState) Feed(msg uint32) (changed bool, pressed int) {
 		col := pitchBendColumn + channel
 		if channel < 8 {
 			col = faderFirstCC + channel
-			m.pitch[channel] = [2]int{data1, data2}
-			m.pitchOK[channel] = true
 		}
 		// The SMC-Mixer only sends the top 7 bits, so its fader tops out at 127<<7, not 16383.
 		return m.set(col, min(((data1|data2<<7)*1023+8128)/16256, 1023)), -1

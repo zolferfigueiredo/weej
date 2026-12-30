@@ -121,6 +121,7 @@ func boardFixture() Settings {
 	s.Devices = []Device{diy, smc}
 	s.Added = 3
 	s.Language, s.ShowProfiles, s.InstallUpdates = "it", false, false
+	s.UpdatedTo, s.UpdatedFrom = "3.0.0", "2.8.0"
 	return s
 }
 
@@ -212,5 +213,35 @@ func TestRawAtIsNormalizeTheOtherWayRound(t *testing.T) {
 				t.Errorf("control %d at %v reads %d, want %d", k, u, got, want)
 			}
 		}
+	}
+}
+
+func TestSettingsChecksBetasOnlyInABeta(t *testing.T) {
+	s := DecodeSettings([]byte(`{"version":2}`), "Default")
+	if !s.ChecksBetas("3.1.0-beta.1") {
+		t.Error("a beta doesn't look for betas, want it to until turned off")
+	}
+	if s.ChecksBetas("3.1.0") {
+		t.Error("a release looks for betas")
+	}
+	s.CheckBetas = false
+	data, err := EncodeSettings(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := DecodeSettings(data, "Default"); s.ChecksBetas("3.1.0-beta.1") {
+		t.Error("checkBetas false read back as on")
+	}
+}
+
+// Back on a release the switch is forgotten, so the next beta starts with it on.
+func TestSettingsForRelease(t *testing.T) {
+	off := DefaultSettings()
+	off.CheckBetas = false
+	if got := off.ForVersion("3.1.0-beta.2"); got.CheckBetas {
+		t.Error("a beta turned the switch back on")
+	}
+	if got := off.ForVersion("3.1.0"); !got.CheckBetas {
+		t.Error("a release kept the switch off")
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "version": "2.2.2",
+  "date": "2026-10-09",
+  "de": ["Die Beschriftungen eines Boards passen in ihren Platz in der Zeichnung.", "Die Einstellung Profilliste sagt, dass sie das Menü im Infobereich betrifft."],
+  "en": ["A board’s labels fit their place in the drawing.", "The Profile list setting says that it’s about the tray menu."],
+  "es": ["Las etiquetas de una placa caben en su sitio del dibujo.", "El ajuste Lista de perfiles indica que se refiere al menú de la bandeja."],
+  "fr": ["Les libellés d’un boîtier tiennent à leur place dans le dessin.", "Le réglage Liste des profils précise qu’il concerne le menu de la zone de notification."],
+  "it": ["Le etichette di una scheda stanno nel loro spazio del disegno.", "L’impostazione Elenco dei profili dice che riguarda il menu dell’area di notifica."],
+  "ja": ["ボードの図で、ラベルが枠内に収まるようになりました。", "「プロファイル一覧」の設定が、通知領域のメニューに関するものだと分かるようになりました。"],
+  "ko": ["보드 그림의 라벨이 자기 칸 안에 들어갑니다.", "프로필 목록 설정이 알림 영역 메뉴에 관한 것임을 알려 줍니다."],
+  "pl": ["Etykiety płytki mieszczą się na swoich miejscach na rysunku.", "Ustawienie Lista profili mówi, że dotyczy menu w obszarze powiadomień."],
+  "pt": ["Os rótulos de uma placa cabem no seu lugar no desenho.", "O ajuste Lista de perfis diz que é do menu da área de notificação."],
+  "ru": ["Подписи платы помещаются на своих местах на рисунке.", "Настройка Список профилей поясняет, что она относится к меню в области уведомлений."],
+  "uk": ["Підписи плати вміщуються на своїх місцях на малюнку.", "Параметр Список профілів пояснює, що стосується меню в області сповіщень."],
+  "zh": ["设备板图示中的标签都能放进各自的位置。", "“配置方案列表”设置会说明它针对的是通知区域菜单。"]
+}

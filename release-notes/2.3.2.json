@@ -1,0 +1,16 @@
+{
+  "version": "2.3.2",
+  "date": "2026-10-14",
+  "de": ["Die Bildschirmanzeige erscheint wieder über anderen Fenstern."],
+  "en": ["The on-screen indicator shows above other windows again."],
+  "es": ["El indicador en pantalla vuelve a aparecer por encima de otras ventanas."],
+  "fr": ["L’indicateur à l’écran s’affiche de nouveau au-dessus des autres fenêtres."],
+  "it": ["L’indicatore sullo schermo torna a comparire sopra le altre finestre."],
+  "ja": ["画面上の表示が、再びほかのウインドウより前面に出るようになりました。"],
+  "ko": ["화면 표시가 다시 다른 창 위에 나타납니다."],
+  "pl": ["Wskaźnik na ekranie znów pojawia się nad innymi oknami."],
+  "pt": ["O indicador na tela volta a aparecer acima das outras janelas."],
+  "ru": ["Индикатор на экране снова появляется поверх других окон."],
+  "uk": ["Індикатор на екрані знову з’являється поверх інших вікон."],
+  "zh": ["屏幕指示器又会显示在其他窗口之上了。"]
+}

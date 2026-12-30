@@ -1,6 +1,9 @@
 package core
 
-import "sort"
+import (
+	"math"
+	"sort"
+)
 
 type Display struct {
 	ID       string
@@ -45,6 +48,14 @@ func Externals(displays []Display) []Display {
 		return out[i].Top < out[j].Top
 	})
 	return out
+}
+
+// maxShade is how black a screen gets at the bottom of the knob: short of 1, so it can still be read.
+const maxShade = 0.85
+
+// ShadeAlpha is how opaque the black over a screen is, from 0 to 255, for its brightness in percent.
+func ShadeAlpha(percent int) uint8 {
+	return uint8(math.Round(float64(100-max(0, min(100, percent))) / 100 * maxShade * 255))
 }
 
 func allProfiles(devices []Device) []DeviceProfile {

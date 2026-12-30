@@ -1,6 +1,8 @@
 // What a control does: a pot's jobs and a button's actions, ticked in place in the inspector or
 // in the job menu's popup window, and the labels the drawings and lists show for them.
+import { openApps } from "./apps.js";
 import { send, t } from "./bridge.js";
+import { sectionHead, shownSections } from "./sections.js";
 import {
   S,
   actionsOf,
@@ -103,6 +105,26 @@ const BUTTON_GROUPS = [
     ],
   ],
   [
+    "action.group.claude",
+    [
+      ["claude.allow", "action.claude_allow"],
+      ["claude.always", "action.claude_always"],
+      ["claude.deny", "action.claude_deny"],
+      ["claude.stop", "action.claude_stop"],
+      ["claude.dictate", "action.claude_dictate"],
+      ["claude.new", "action.claude_new"],
+      ["claude.previous", "action.claude_previous"],
+      ["claude.next", "action.claude_next"],
+      ["claude.changes", "action.claude_changes"],
+      ["claude.files", "action.claude_files"],
+      ["claude.terminal", "action.claude_terminal"],
+      ["claude.browser", "action.claude_browser"],
+      ["claude.sidechat", "action.claude_sidechat"],
+      ["claude.mode", "action.claude_mode"],
+      ["claude.model", "action.claude_model"],
+    ],
+  ],
+  [
     "action.group.weej",
     [
       ["profile.previous", "previous_profile"],
@@ -150,8 +172,10 @@ export function replaceKind(d, key, action) {
   setActions(d, key, [...actionsOf(d, key).filter((a) => actionKind(a) !== kind), action]);
 }
 
+// What an app is called when Go has no name for it, such as one no longer installed: the last part
+// of its path or of its Start menu ID.
 function baseName(path) {
-  return path.split(/[\\/]/).pop();
+  return path.split(/[\\/!]/).pop();
 }
 
 // "keys:<mods>:<vk>:<key>", as core.KeysAction writes it.
@@ -244,43 +268,53 @@ function pickRow(n, checked, data, title, icon, badge) {
   return `<label class="pick-row"><input class="chk" type="checkbox" id="pick-${n}" ${data}${checked ? " checked" : ""} />${icon ? `<img src="${escAttr(icon)}" alt="" />` : ""}<span class="pick-title">${esc(title)}</span>${badge ? `<span class="badge">${esc(t("experimental"))}</span>` : ""}</label>`;
 }
 
-export function jobPicks(d, k) {
+// A list's sections, folded or searched. Each item's html is drawn already, so its id stays the
+// same whatever is shown, and a tick keeps the focus.
+function picksHTML(sections, query) {
+  const shown = shownSections(sections, query);
+  if (!shown.length) return `<div class="pick-none">${esc(t("picks.none"))}</div>`;
+  return shown.map((s) => sectionHead(s, esc(s.title), "pick-head") + (s.open ? s.items.map((i) => i.html).join("") : "")).join("");
+}
+
+export function jobPicks(d, k, query) {
   const jobs = jobsOf(d, k);
   const bySection = sectionsFromCatalog();
   const order = [...bySection.keys()].filter((s) => s !== "apps").concat("apps");
   let n = 0;
-  let html = "";
-  for (const section of order) {
-    html += `<div class="pick-head">${esc(t(SECTION_LABEL_KEY[section] || ""))}</div>`;
-    for (const entry of bySection.get(section) || []) {
+  const sections = order.map((section) => ({
+    id: SECTION_LABEL_KEY[section],
+    title: t(SECTION_LABEL_KEY[section] || ""),
+    items: (bySection.get(section) || []).map((entry) => {
       const badge = entry.job.kind === "nightLight" && !!S.init.nightLightExperimental;
-      html += pickRow(n++, hasJob(jobs, entry.job), `data-pick="job" data-job="${escAttr(jobKey(entry.job))}"`, entry.title, entry.icon, badge);
-    }
-  }
-  return html + `<div class="pick-more"><button class="btn" type="button" data-action="pick-control-app">${esc(t("other"))}</button></div>`;
+      const checked = hasJob(jobs, entry.job);
+      return { title: entry.title, checked, html: pickRow(n++, checked, `data-pick="job" data-job="${escAttr(jobKey(entry.job))}"`, entry.title, entry.icon, badge) };
+    }),
+  }));
+  return picksHTML(sections, query) + `<div class="pick-more"><button class="btn" type="button" data-action="pick-control-app">${esc(t("other"))}</button></div>`;
 }
 
 // The same choices as a button's popup menu, ticked in place; an action that takes a setting
 // shows what sets it under its tick.
-export function actionPicks(d, key) {
+export function actionPicks(d, key, query) {
   const actions = actionsOf(d, key);
   const kinds = new Set(actions.map(actionKind));
   let n = 0;
   const row = ([value, title]) => {
-    const html = pickRow(n++, kinds.has(value), `data-pick="action" data-value="${escAttr(value)}"`, title, actionIcon(value));
+    const checked = kinds.has(value);
+    const html = pickRow(n++, checked, `data-pick="action" data-value="${escAttr(value)}"`, title, actionIcon(value));
     const action = PARAM_KINDS.includes(value) && actions.find((a) => actionKind(a) === value);
-    return action ? html + `<div class="pick-param">${paramControl(d, key, action)}</div>` : html;
+    return { title, checked, html: action ? html + `<div class="pick-param">${paramControl(d, key, action)}</div>` : html };
   };
-  const group = (title, items) => `<div class="pick-head">${esc(title)}</div>` + items.map(row).join("");
+  const group = (id, items) => ({ id, title: t(id), items: items.map(row) });
   const groups = BUTTON_GROUPS.map(([gk, items]) => {
     const list = items.map(([value, k]) => [value, t(k)]);
     if (gk === "action.group.weej") {
       list.splice(2, 0, ...d.profiles.map((_, i) => [`profile:${i}`, t("action.go_profile", { name: profileLabel(d, i) })]));
     }
-    return group(t(gk), list);
+    return group(gk, list);
   });
   const mutes = pots(d).map((k) => [`mute:${k}`, t("action.mute", { name: controlName(d, k) })]);
-  return groups.join("") + group(t("action.group.fkeys"), FKEYS) + group(t("action.group.knobs"), mutes);
+  return picksHTML([...groups, group("action.group.fkeys", FKEYS), group("action.group.knobs", mutes)], query);
 }
 
 // A tick in the inspector: a job on or off the picked pot, or an action on or off its button.
@@ -310,7 +344,7 @@ export function toggleAction(d, key, action, checked) {
     setActions(d, key, actionsOf(d, key).filter((a) => actionKind(a) !== action));
   } else if (PARAM_KINDS.includes(action)) {
     replaceKind(d, key, action);
-    if (action === "open:" || action === "close:") send({ type: "pickApp", button: key, mode: action.slice(0, -1) });
+    if (action === "open:" || action === "close:") openApps(d, { button: key, mode: action.slice(0, -1) });
   } else if (!actionsOf(d, key).includes(action)) {
     setActions(d, key, [...actionsOf(d, key), action]);
   }
@@ -333,9 +367,9 @@ export function openJobMenu(d, k, row) {
   const sections = [];
   for (const [section, entries] of bySection) {
     if (section === "apps") continue;
-    sections.push({ title: t(SECTION_LABEL_KEY[section] || ""), items: entries.map(item) });
+    sections.push({ id: SECTION_LABEL_KEY[section], title: t(SECTION_LABEL_KEY[section] || ""), items: entries.map(item) });
   }
-  sections.push({ title: t("section.apps"), items: (bySection.get("apps") || []).map(item), other: true });
+  sections.push({ id: "section.apps", title: t("section.apps"), items: (bySection.get("apps") || []).map(item), other: true });
   send({ type: "openJobMenu", knob: k, anchor: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, model: { sections } });
 }
 
@@ -343,11 +377,11 @@ export function openButtonMenu(d, key, row) {
   const r = row.getBoundingClientRect();
   const kinds = new Set(actionsOf(d, key).map(actionKind));
   const item = (action, title) => ({ job: { action }, title, icon: actionIcon(action) || TRANSPARENT_PIXEL, checked: kinds.has(action) });
-  const sections = BUTTON_GROUPS.map(([gk, items]) => ({ title: t(gk), items: items.map(([v, k]) => item(v, t(k))) }));
+  const sections = BUTTON_GROUPS.map(([gk, items]) => ({ id: gk, title: t(gk), items: items.map(([v, k]) => item(v, t(k))) }));
   const weej = sections[sections.length - 1];
   weej.items.splice(2, 0, ...d.profiles.map((_, i) => item(`profile:${i}`, t("action.go_profile", { name: profileLabel(d, i) }))));
-  sections.push({ title: t("action.group.fkeys"), items: FKEYS.map(([v, label]) => item(v, label)) });
-  sections.push({ title: t("action.group.knobs"), items: pots(d).map((k) => item(`mute:${k}`, t("action.mute", { name: controlName(d, k) }))) });
+  sections.push({ id: "action.group.fkeys", title: t("action.group.fkeys"), items: FKEYS.map(([v, label]) => item(v, label)) });
+  sections.push({ id: "action.group.knobs", title: t("action.group.knobs"), items: pots(d).map((k) => item(`mute:${k}`, t("action.mute", { name: controlName(d, k) }))) });
   send({ type: "openJobMenu", knob: BUTTON_MENU_BASE + key, anchor: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, model: { sections } });
 }
 

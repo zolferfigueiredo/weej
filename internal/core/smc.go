@@ -36,11 +36,17 @@ func midiDevice(input string) string {
 	return input
 }
 
+// isBridgeInput matches the virtual port a Bluetooth bridge makes for the mixer, as Bt Midi
+// Connector's "SMC-Mixer-bt". Windows lists it whether or not a mixer is behind it.
+func isBridgeInput(input string) bool {
+	return strings.HasSuffix(strings.ToLower(input), "-bt")
+}
+
 // PickMIDIInput is the input a board opens among those there are: the one it is set to, or on an
 // SMC-Mixer, when that one isn't there, whichever SMC-Mixer is, Master before Private as TheeJ
-// finds it, and a device's first input before its second. That passes over a device another
-// board is set to or has open, taken: each of a device's inputs sends every press, so two boards
-// on one would both act on it.
+// finds it, a device's first input before its second, and a bridge's port last. That passes over
+// a device another board is set to or has open, taken: each of a device's inputs sends every
+// press, so two boards on one would both act on it.
 func PickMIDIInput(inputs []string, set string, smc bool, taken []string) (string, bool) {
 	if set != "" && slices.Contains(inputs, set) {
 		return set, true
@@ -56,7 +62,10 @@ func PickMIDIInput(inputs []string, set string, smc bool, taken []string) (strin
 	}
 	for _, better := range []func(string) bool{
 		func(in string) bool { return strings.HasSuffix(strings.ToLower(in), "master") },
-		func(in string) bool { return !strings.Contains(strings.ToLower(in), "private") && midiDevice(in) == in },
+		func(in string) bool {
+			return !strings.Contains(strings.ToLower(in), "private") && midiDevice(in) == in && !isBridgeInput(in)
+		},
+		func(in string) bool { return !isBridgeInput(in) },
 		func(string) bool { return true },
 	} {
 		if i := slices.IndexFunc(mixers, better); i >= 0 {
@@ -64,6 +73,19 @@ func PickMIDIInput(inputs []string, set string, smc bool, taken []string) (strin
 		}
 	}
 	return "", false
+}
+
+// LeavesMIDIInput reports whether a board lets go of the input it has open: once it is gone, or
+// when it is a bridge's port, which never goes, and the board would now pick the mixer itself.
+func LeavesMIDIInput(inputs []string, input, set string, smc bool, taken []string) bool {
+	if !slices.Contains(inputs, input) {
+		return true
+	}
+	if !isBridgeInput(input) {
+		return false
+	}
+	pick, ok := PickMIDIInput(inputs, set, smc, taken)
+	return ok && !isBridgeInput(pick)
 }
 
 // SMCButtonID is the id of the button that sends cc in CC mode.

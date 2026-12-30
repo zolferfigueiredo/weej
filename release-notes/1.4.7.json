@@ -1,0 +1,16 @@
+{
+  "version": "1.4.7",
+  "date": "2026-10-05",
+  "de": ["Behebt, dass sich die 32-Bit-Version direkt nach dem Start beendete."],
+  "en": ["Fixes the 32-bit version closing as soon as it started."],
+  "es": ["Corrige el cierre de la versión de 32 bits nada más abrirse."],
+  "fr": ["Corrige la fermeture de la version 32 bits dès son lancement."],
+  "it": ["Corregge la chiusura della versione a 32 bit appena avviata."],
+  "ja": ["32 ビット版が起動直後に終了してしまう問題を修正しました。"],
+  "ko": ["32비트 버전이 시작하자마자 종료되던 문제를 고쳤습니다."],
+  "pl": ["Naprawia zamykanie się wersji 32-bitowej zaraz po uruchomieniu."],
+  "pt": ["Corrige a versão de 32 bits que fechava logo ao abrir."],
+  "ru": ["Исправлено закрытие 32-битной версии сразу после запуска."],
+  "uk": ["Виправлено закриття 32-бітної версії одразу після запуску."],
+  "zh": ["修复了 32 位版本启动后立即退出的问题。"]
+}

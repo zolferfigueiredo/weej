@@ -3,7 +3,6 @@
 package app
 
 import (
-	"path/filepath"
 	"strings"
 	"unsafe"
 
@@ -36,6 +35,6 @@ func launch(path string) {
 	if err != nil {
 		return
 	}
-	dir, _ := windows.UTF16PtrFromString(filepath.Dir(path))
+	dir, _ := windows.UTF16PtrFromString(launchDir(path))
 	procShellExecuteW.Call(0, uintptr(unsafe.Pointer(op)), uintptr(unsafe.Pointer(file)), 0, uintptr(unsafe.Pointer(dir)), swShowNormal)
 }

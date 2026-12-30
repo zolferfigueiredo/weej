@@ -88,13 +88,13 @@ WeeJ's three windows (Settings, the first-run Language prompt, Update progress) 
 
 That constraint shapes everything. Density stays native-Settings: grouped cards of rows (SettingsCard), a left label plus a right-aligned control, hairline dividers between rows, generous but not loose vertical rhythm between groups. Color stays restrained to the bone: the accent appears only on the primary action, the active tab's underline, a focused toggle, and nothing else. Depth is almost entirely absent; a 1px border carries every card, and only what floats above the page (the job picker, the dialogs) earns a shadow.
 
-The three windows share one visual system (one stylesheet, one component set) but differ in posture: Settings is a working document (tabs, dense rows, two persistent footer actions) with its few dialogs (a board's settings, Add board, calibration, confirm), while Language and Update are small, centered, single-purpose moments with no chrome beyond a title, body text and Language's buttons or Update's progress bar (Update has no button: WeeJ restarts on its own once it is done).
+The three windows share one visual system (one stylesheet, one component set) but differ in posture: Settings is a working document (tabs, dense rows, two persistent footer actions) with its few dialogs (a board's settings, Add board, calibration, choosing an app, confirm), while Language and Update are small, centered, single-purpose moments with no chrome beyond a title, body text and Language's buttons or Update's progress bar. Update first asks, as a window of its own: what's new in each version since the installed one, newest first, in a card that scrolls past 240px, then Update Now · Later. Its progress keeps the notes and has no button: WeeJ restarts on its own once it is done. After an update, a click on the notification opens the same window with the notes and OK.
 
 **Key Characteristics:**
 - Segoe UI Variable throughout; no secondary/display typeface
 - Restrained color: accent used only for selection, primary actions and active/on states
 - Flat cards on hairline borders; the flyout is the only shadowed surface
-- A single native-style focus rect (2px, offset 2px) on every interactive element
+- A single native-style focus indicator on every interactive element: a 2px rect offset 2px, or a field's own border
 - Light and dark are driven by the OS theme message, not a toggle the page owns itself
 
 ## Colors
@@ -170,7 +170,8 @@ Two radii carry most of the system: **8px** for cards (`.card`, the flyout, dial
 
 ### Inputs / Fields
 - **Style:** Control Surface background, 1px border, 6px radius, 7px/10px padding.
-- **Focus:** the system-wide 2px accent outline, offset 2px, replacing the border-only hover state.
+- **Focus:** the field's own border turns accent and 2px thick, with no outline outside it, so only one line shows. Dropdowns do the same.
+- **Search:** its clear X is drawn in primary text, not the browser's blue.
 - **Select:** a custom two-triangle chevron instead of the browser default, kept in the same neutral ink as secondary text.
 
 ### Toggle Switch
@@ -181,7 +182,7 @@ Two radii carry most of the system: **8px** for cards (`.card`, the flyout, dial
 
 ### Flyout (job picker)
 - **Style:** Card Surface, a borderless popup window of its own (`jobs.html`) that Windows rounds to 8px and shadows like a menu.
-- **Behavior:** it opens beside the knob's card the way a submenu does: to the right, or to the left when the screen has no room there, its top level with the knob's row and moved up as far as the screen needs. It is up to 490px tall and 280px wide, past the Settings window's own edge; a longer list scrolls. It is made once, hidden, when Settings loads, and only hides between opens, so it opens at once. Section headers (Volume, Brightness, ...) group its checklist exactly as Go's catalog orders them, with Clear first and Other... last. Every tick goes straight back to Settings; Escape, a click anywhere else, or a second click on the same knob closes it.
+- **Behavior:** it opens beside the knob's card the way a submenu does: to the right, or to the left when the screen has no room there, its top level with the knob's row and moved up as far as the screen needs. It is up to 490px tall and 280px wide, past the Settings window's own edge; a longer list scrolls. It is made once, hidden, when Settings loads, and only hides between opens, so it opens at once. Section headers (Volume, Brightness, ...) group its checklist exactly as Go's catalog orders them, with a search box and Clear first and Other... last. A header is a button with a chevron that folds its section, in the popup and in the inspector alike; folded, it shows how many of its items are ticked in caption type at the right. The search box takes the focus as the popup opens, stays in view, opens every section and leaves out the ones with nothing found. Every tick goes straight back to Settings; Escape, a click anywhere else, or a second click on the same knob closes it.
 
 ### Board row (General)
 - A row in the Boards card: the on/off toggle at its left, the board's name, its status (Connected in Success, Disconnected or Off in secondary text) and an icon-button gear at its right that opens the board's settings.
@@ -199,7 +200,7 @@ Two radii carry most of the system: **8px** for cards (`.card`, the flyout, dial
 - A set shortcut shows each key as a keycap inside its button: a small raised face (`--keycap-bg`) with a hairline edge (`--keycap-border`) a pixel thicker at the bottom, caption type at 600 weight, arrows drawn as ← ↑ → ↓. A refused combination turns the button's text to the Warning color and says why.
 
 ### Tabs (Settings' Pivot)
-- Underlined style: unselected tabs sit in secondary text; the selected tab goes to primary text, 600 weight, with a 2px accent underline inset 4px from each edge. The Boards tab has one toolbar instead: the board and profile menus, a ⋯ flyout menu (the profile's dialog, add, remove, import, export, the board's settings), and Draw | List at its right end.
+- Underlined style: unselected tabs sit in secondary text; the selected tab goes to primary text, 600 weight, with a 2px accent underline inset 4px from each edge. The Boards tab has one toolbar instead: the board and profile menus, a ⋯ flyout menu (the profile's dialog, add, remove, import, export, the board's settings), the board's status in the words and colors of its row on General while it isn't connected, and Draw | List at its right end.
 
 ### Dialog (confirm sheets, a board's settings, Add board, calibration)
 - Centered over the Scrim color (`rgba(0, 0, 0, 0.35)`, the one color in the system not tied to light/dark since a dimming layer reads the same over either), Card Surface, the system's one shadow, title (subtitle type) + body (secondary text) + right-aligned Cancel/destructive-action button pair.
@@ -209,7 +210,7 @@ Two radii carry most of the system: **8px** for cards (`.card`, the flyout, dial
 ### Do:
 - **Do** source every visible string from `t(key, vars)` against the catalog Go sends; a hardcoded string anywhere in these pages is a defect, not a shortcut.
 - **Do** keep the accent reserved for primary actions, selection and on-states (The One Signal Rule).
-- **Do** give every interactive element the 2px accent focus rect; these windows are expected to be fully keyboard-operable.
+- **Do** give every interactive element one 2px accent focus indicator, never two: the offset rect, or for a field its own border; these windows are expected to be fully keyboard-operable.
 - **Do** keep cards flat with a hairline border; reach for the flyout shadow only on a surface that truly floats above the page.
 
 ### Don't:
