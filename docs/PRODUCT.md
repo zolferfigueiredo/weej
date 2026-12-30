@@ -19,7 +19,7 @@ static HTML/CSS/JS, no build step, no framework (fixed by the task brief: vanill
 
 ## Product Purpose
 
-WeeJ is a Windows tray companion app (ported from the user's own macOS app, TheeJ) that reads any number of boards, deej knob boxes over serial and mixers over MIDI, and drives OS and app volume/display/keyboard controls from them. These three windows are its only GUI surface: Settings (the boards and each one's settings, profiles, control-to-job and button-to-action mapping, shortcuts and calibration, a short guided wizard that finds which physical control is which; plus language and tray options), the first-run Language prompt, and the Update window (the question before an update, with what's new, and the update's progress). Success is a user who can set up or adjust their boards without confusion, in a window that behaves like a native part of Windows 11.
+WeeJ is a Windows tray companion app (ported from the user's own macOS app, TheeJ) that reads any number of boards, deej knob boxes over serial and mixers over MIDI, and drives OS and app volume/display/keyboard controls from them. Two windows are its only GUI surface: the main one (each board drawn large, with its profiles, control-to-job and button-to-action mapping, shortcuts, lights, settings and calibration, a short guided run that finds which physical control is which; plus General, About and the first start's questions, the language and how many boards), and the update screen (the question before an update, with what's new, and the update's progress). Success is a user who can set up or adjust their boards without confusion, in a window that behaves like a native part of Windows.
 
 ## Positioning
 
@@ -28,35 +28,35 @@ WeeJ is a Windows tray companion app (ported from the user's own macOS app, Thee
 ## Operating Context
 
 - Runs from the Windows system tray; these windows are opened from the tray menu, on first run, or when a board that still needs calibrating connects, never the main interaction surface of the OS session.
-- A DIY board connects over a serial (COM) port and a mixer as a MIDI input; calibrating a board in Settings depends on its connection being live.
-- Settings is opened far more often than the other two windows; Language and Update are seen rarely (first run, and whenever an update is offered).
-- The app and its windows must look native on Windows 11 in both the light and dark OS themes, and follow the OS accent color, since that is what signals "this app belongs here" to the user.
+- A DIY board connects over a serial (COM) port and a mixer as a MIDI input; calibrating a board depends on its connection being live.
+- The main window is opened far more often than the update screen, which is seen only when an update is offered or done.
+- The app and its windows must look native on Windows 10 and 11 in the light, dark and contrast themes, and follow the OS accent color, since that is what signals "this app belongs here" to the user.
 
 ## Capabilities and Constraints
 
 - No build step; pages are plain HTML/CSS/JS (ES modules allowed), no external URLs, served over `https://weej.localhost` by the Go host via WebResourceRequested.
 - Every visible string must come from `internal/lang/catalogs/<lang>.json` through a `t(key, vars)` helper; no hardcoded copy, no em or en dashes anywhere.
-- The JS/Go message protocol, window sizing (DIP, height self-reported by the page and capped to the work area), and the three windows' init payloads live in `internal/ui/web` (bridge.js and the page scripts) and `internal/app`; this record does not repeat them.
+- The JS/Go message protocol, the window sizes (DIP; only the update screen follows its page's height), and the two windows' init payloads live in `internal/ui/web` (bridge.js and the page scripts) and `internal/app`; this record does not repeat them.
 - Only strings may be posted from JS to Go (`chrome.webview.postMessage(JSON.stringify(...))`); the host echoes every message back to the page, which the bridge must ignore.
 - Fonts available: Segoe UI Variable where present (Windows 11), falling back to Segoe UI, then system sans; no web font loading (no external URLs allowed).
 - Twelve languages are supported (`internal/lang.Languages`), several written right-to-left-adjacent scripts are not among them (all are LTR), but several use longer average string lengths (German, Russian, Ukrainian, Polish) and two run without word spaces in the calibration prose (zh, ja): layout must not assume English string lengths.
 
 ## Brand Commitments
 
-- Name: WeeJ. Predecessor/sibling app: TheeJ (macOS), credited in the About tab ("Inspired by deej", deej being the open-source project TheeJ and WeeJ both descend from).
-- Visual reference is explicitly pinned by the brief: the Windows 11 Settings app's own look (Fluent Design / WinUI 3 conventions), in both light and dark OS themes, using the OS accent color and Segoe UI Variable.
+- Name: WeeJ. Predecessor/sibling app: TheeJ (macOS), credited on the About page ("Inspired by deej", deej being the open-source project TheeJ and WeeJ both descend from).
+- Visual reference: TheeJ's window, whose structure WeeJ shares, with Windows' own title bar, fonts, accent color, key names and contrast themes. [DESIGN.md](DESIGN.md) has the details.
 
 ## Evidence on Hand
 
 - `internal/lang/catalogs/en.json`: the full English copy catalog; every string these pages show must be a key from it.
-- TheeJ's Settings.swift, CalibrationWindow.swift, LanguagePrompt.swift and Updates.swift (macOS, fetched read-only for behavior reference, not ported verbatim): establish the tab structure, controls, state machine and flows these Windows pages adapt.
+- TheeJ's window (macOS), read for its behavior and not ported verbatim: the structure, controls, state machine and flows these Windows pages adapt.
 - No screenshots, logos, or icon assets were supplied beyond what `internal/draw` can render server-side as data URIs (catalog job icons, app icon). No real app-store listing, pricing, or customer evidence exists or is implied; none is fabricated here.
 
 ## Product Principles
 
-1. Feel native first. A Windows 11 user should never notice these are web pages: system fonts, system accent, system light/dark switching, native-feeling controls (toggles, segmented tabs, dropdowns), no web chrome.
+1. Feel native first. A Windows 11 user should never notice these are web pages: system fonts, system accent, system light/dark switching, native-feeling controls (toggles, dropdowns), no web chrome.
 2. Say only what the catalog says. Copy is a translated, tested asset owned by `internal/lang`; these pages arrange and emphasize it, never invent or rephrase it. The one other copy is each version's release notes, translated in `release-notes/` and shown as the release's `latest.json` carries them.
-3. Small, rare, task-shaped windows. Nobody lives in these windows: get them to show the right state fast, keep controls dense but legible, and never block on decorative motion.
+3. The board first. Nobody lives in this window: open on the user's own board, show what each control does at a glance, save every change as it is made, and never block on decorative motion.
 4. One state machine, driven from Go. Calibration and Update progress are fully server-pushed (`wizard`/`update` messages); the page is a thin renderer of whatever Go last sent, never a place that re-derives app state.
 
 ## Accessibility & Inclusion

@@ -28,7 +28,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/boards-draw-light.png" alt="WeeJ Settings, Boards tab: a drawing of the board, with Knob A set to Master volume">
+  <img src="docs/screenshots/boards-draw-light.png" width="900" alt="WeeJ's window: two boards across the top, the open one's profiles at the side, its five knobs and four buttons drawn large, and below them what Knob B does and could do">
+</p>
+<p align="center">
+  <sub>The new window, in the beta <a href="https://github.com/zolferfigueiredo/weej/releases/tag/v4.0.0-beta.1">4.0.0-beta.1</a>. The latest release, 3.1.3, still has the old one, with the tabs General, Boards and About.</sub>
 </p>
 
 ## Install
@@ -36,9 +39,9 @@
 1. [Download `WeeJ-<version>-x64-setup.exe`](https://github.com/zolferfigueiredo/weej/releases/latest), or `WeeJ-<version>-x86-setup.exe` on 32-bit Windows 10, and run it. It installs for your user only, so it needs no administrator rights, and it can launch WeeJ at login and add a desktop shortcut.
 2. The installer isn't code-signed, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 3. Open WeeJ. It asks which language to use, starting from Windows' own. Its icon sits in the tray: if you don't see it, open **Show hidden icons** on the taskbar and drag it next to the clock.
-4. Plug in your boards. Settings opens and asks how many you have, then adds each in turn: its name and type, and for an Arduino or another MIDI controller, its port and a short calibration. An SMC-Mixer needs none. The Boards tab then sets what each knob, fader and button does.
+4. Plug in your boards. WeeJ asks how many you have, then adds each in turn: its name and type, and for an Arduino or another MIDI controller, its port and a short calibration. An SMC-Mixer needs none. Then click a knob, fader or button on the drawing, or move it on your board, and pick what it does below.
 
-Coming from deej? Add your Arduino, then **Import…** under its profile in the Boards tab reads your `config.yaml` as a profile, each slider's jobs on the knob of its input.
+Coming from deej? Add your Arduino, click **Add a profile**, and **Import…** on its card reads your `config.yaml`, each slider's jobs on the knob of its input.
 
 Coming from WeeJ 1.x? 2.0 starts fresh: it doesn't read 1.x settings, so add your boards again.
 
@@ -49,7 +52,7 @@ You need:
 - Windows 10 or 11, 32-bit or 64-bit.
 - Any deej board, over USB. Your Arduino sketch stays as it is.
 - Or an M-VAVE SMC-Mixer, or any other MIDI controller Windows lists as a MIDI input, over USB or Bluetooth. Use as many boards as you like.
-- The Microsoft Edge WebView2 Runtime, for the Settings windows. Windows 11 has it, and on Windows 10 it comes with Edge. WeeJ tells you if it's missing.
+- The Microsoft Edge WebView2 Runtime, for the window. Windows 11 has it, and on Windows 10 it comes with Edge. WeeJ tells you if it's missing.
 - For an external screen's own brightness and contrast: a monitor with DDC/CI turned on in its own menu. WeeJ dims the picture of any other instead.
 
 **Quit deej first.** Only one app can open a board's port at a time; while another one has it, WeeJ shows the port as in use by another app. **Quit Twinkle Tray, Monitorian or any similar app** before you give a knob a screen: two apps writing the same screen over DDC/CI fight over the value.
@@ -57,6 +60,7 @@ You need:
 ## Features
 
 - **Any number of boards.** deej Arduinos, M-VAVE SMC-Mixers and other MIDI controllers side by side, each with its own port, settings, profiles and calibration, and each switched on or off on its own.
+- **Your board, drawn.** The window shows each board as it sits on your desk, and the drawing moves as the board does. Click a control to pick what it does, drag it onto another to move its jobs there, and undo any of it.
 - **One knob, several jobs.** The volume of Windows, your mic, one app, the focused app or every other app, a screen's brightness or contrast, Night light, a keyboard backlight, screen zoom. Tick several, of any kind, and they all follow the knob. A fader does the same.
 - **Buttons that do things.** Play, pause and skip, mute an app or the mic, press a shortcut, open an app or a website, lock the PC, turn off the screens, answer Claude, open its panels or switch profiles, from any button on a board.
 - **An on-screen indicator.** A flyout in the style of Windows 11's own shows up on the display the knob controls, with the app's own icon for an app's volume. Switching profiles shows the new profile's name, and a button that mutes the mic, turns Night light on or off or changes the button lights shows that too.
@@ -68,8 +72,8 @@ You need:
 - **Button lights on the SMC-Mixer.** 29 patterns, from Fire and Rain to a binary clock, and three EQs that move with whatever your PC plays. A button lights up while you hold it, and a strip's LED blinks while you turn its knob, once its fader has moved since you plugged the mixer in.
 - **Any number of knobs.** As many as your sketch sends, named A to Z, then A2, B2 and on. Pots wired the other way round need nothing: calibration sees which way each one turns.
 - **Same firmware.** Speaks the deej serial protocol, unchanged, at 9600 baud or whatever your sketch uses.
-- **Speaks 12 languages.** Deutsch, English, Español, Français, Italiano, Polski, Português, Русский, Українська, 中文, 日本語 and 한국어. **Language** in Settings changes it at once, open windows included.
-- **Lives in the tray.** A left click opens Settings and a right click opens the menu. It reconnects on its own, can launch at login, and installs updates by itself.
+- **Speaks 12 languages.** Deutsch, English, Español, Français, Italiano, Polski, Português, Русский, Українська, 中文, 日本語 and 한국어. **Language** in General changes it at once.
+- **Lives in the tray.** A left click opens the window and a right click opens the menu. It reconnects on its own, can launch at login, and installs updates by itself.
 
 ## What a knob can do
 
@@ -77,7 +81,7 @@ You need:
 - **Microphone volume**: the default input device, the same level as in Sound settings.
 - **System sounds**: Windows' own notification and alert sounds.
 - **An app's volume**: an app picked under Apps, through its own Windows audio session, the slider the Volume mixer shows. Apps lists the apps that make sound: the ones playing right now, well-known players, browsers and call apps you have installed, open or not, and any app already on a knob. **Other…** at its end finds any other app by name. A game whose program WeeJ can't tell is missing there until it plays a sound. An app that starts playing gets the knob's level within a second.
-- **Focused app**: whichever app owns the window in front, as deej's `deej.current` does. An app keeps its level when another comes to the front, and with WeeJ's own Settings in front the knob does nothing.
+- **Focused app**: whichever app owns the window in front, as deej's `deej.current` does. An app keeps its level when another comes to the front, and with WeeJ's own window in front the knob does nothing.
 - **Other apps**: every app with no volume of its own, as deej's `deej.unmapped` does: none from a knob in the active profiles, nor from Focused app.
 - **Built-in display brightness**: a laptop's panel, through WMI. Desktops have none.
 - **Screen brightness** and **Screen contrast**: each external screen over DDC/CI, one entry per screen Windows reports. Screens count left to right by their position in Display settings. A screen that DDC/CI can't reach, such as a virtual one, is dimmed by WeeJ instead, until WeeJ quits, and has no contrast.
@@ -93,13 +97,13 @@ The volumes follow the knob as it turns. Everything else waits for the knob to s
 - **Apps**: open an app, close an app, or open a website. You pick the app by name from everything in your Start menu, Store apps and Steam games included, with the running ones first; a few letters or its initials find it. One that is already open comes to the front instead of starting again. **Browse for a file…** picks one that isn't in the list.
 - **System**: mute the microphone, press a shortcut, turn Night light on or off, turn off the screens, lock the PC or put it to sleep.
 - **Claude**: allow a request or accept Claude's main suggested next step, always allow, deny, stop Claude, dictate, start a new session, go to the previous or next one, show or hide the Changes, Files, Terminal and Browser panels, open a side chat, and open the permission mode and model menus. They press the Claude app's own keys, such as Ctrl+Enter to allow and Esc to deny or stop, so have Claude in front. Some of its buttons take no key, such as **Commit changes** or the answers when Claude asks to work in a folder. WeeJ finds those in Claude's window and clicks them, which can take a second or two the first time. A request the Claude app keeps for the mouse on purpose stays with the mouse.
-- **WeeJ**: the previous or next profile, a profile by name, open Settings, and on an SMC-Mixer the next, previous, on or off button lights.
+- **WeeJ**: the previous or next profile, a profile by name, open WeeJ's settings, and on an SMC-Mixer the next, previous, on or off button lights.
 - **Function keys**: F13 to F24, keys no keyboard has, so another app can bind one without a clash.
-- **Knobs**: mute what one of the board's knobs or faders controls.
+- **Mute**: what one of the board's knobs or faders controls.
 
 ## How it works
 
-Upstream deej already runs on Windows; WeeJ is a different take on the same idea. It's the Windows sibling of [TheeJ](https://github.com/zolferfigueiredo/theej): one Go program that speaks the same serial protocol and adds MIDI mixers, profiles, calibration, more jobs and Settings windows.
+Upstream deej already runs on Windows; WeeJ is a different take on the same idea. It's the Windows sibling of [TheeJ](https://github.com/zolferfigueiredo/theej): one Go program that speaks the same serial protocol and adds MIDI mixers, profiles, calibration, more jobs and a window to set them up.
 
 - It reads the deej serial protocol at 9600 baud by default (a board's settings set another speed), however many values the sketch sends. Automatic finds the board among the USB serial ports no other board uses, and it reconnects when it's unplugged.
 - **MIDI boards** go through Windows' own MIDI, each on an input of its own, and an SMC-Mixer on Automatic takes whichever SMC-Mixer no other board has. An SMC-Mixer's controls are known; any other controller's are learned by calibration. The SMC-Mixer's button lights are MIDI notes sent back to it, and its EQ patterns listen to what your output device plays.
@@ -107,39 +111,43 @@ Upstream deej already runs on Windows; WeeJ is a different take on the same idea
 - **External screens** go over DDC/CI through the Windows Monitor Configuration API, one write at a time. When a screen never takes one, a black window that lets clicks through dims it, so screenshots of that screen come out dimmed too, and the Start menu and a game in exclusive full screen stay bright. The **built-in display** goes through WMI.
 - **Night light** is stored by Windows in an undocumented setting, so a future Windows update could break it. That's why it's marked Experimental.
 - **Screen zoom** uses the Magnification API, and a **VIA keyboard's backlight** goes over USB HID.
-- The tray icon, its menu and the indicator are native Win32. The Settings, Language and Update windows are pages in WebView2, laid out like Windows 11's own Settings and following its light or dark theme and accent color.
-- **Check for updates…** asks GitHub for the newest release and sends nothing about you. A beta, such as 2.7.0-beta.1, looks among the betas too, so it moves on to the next beta or to the release, unless **Check for beta releases** in its About is off. An update downloads that release's zip, checks it against the release's SHA-256, and installs only into the installed copy (`%LOCALAPPDATA%\Programs\WeeJ`). Then WeeJ closes for a moment and opens again as the new version, which says so in a notification. With **Install updates automatically** on in Settings, as it is by default, this happens as soon as an automatic check finds a new version, after Settings is closed if it is open; with it off, clicking the notification checks again and asks, and **Install version … now** in the menu does it in one click. The update screen lists what's new in each version since yours, in WeeJ's language: when **Check for updates…** finds one and asks, while it installs, and, after an update, when you click the notification.
-- Only one copy runs at a time. Opening WeeJ again while it runs brings up Settings, which is the way back with the tray icon hidden.
+- The tray icon, its menu and the indicator are native Win32. The window and the update screen are pages in WebView2, in Windows' own font, and follow its light or dark theme, accent color and contrast themes.
+- **Check for updates…** asks GitHub for the newest release and sends nothing about you. Once a beta, such as 4.0.0-beta.1, has run on your PC, About has the switch **Check for beta releases**, and keeps it in final versions too. While it is on, WeeJ looks among the betas as well, so it moves on to the next beta or to the release. An update downloads that release's zip, checks it against the release's SHA-256, and installs only into the installed copy (`%LOCALAPPDATA%\Programs\WeeJ`). Then WeeJ closes for a moment and opens again as the new version, which says so in a notification. With **Install updates automatically** on in General, as it is by default, this happens as soon as an automatic check finds a new version, after the window is closed if it is open; with it off, clicking the notification checks again and asks, and **Install version … now** in the menu does it in one click. The update screen lists what's new in each version since yours, in WeeJ's language: when **Check for updates…** finds one and asks, while it installs, and, after an update, when you click the notification.
+- Only one copy runs at a time. Opening WeeJ again while it runs brings up its window, which is the way back with the tray icon hidden.
 
 <details>
 <summary><b>The tray icon</b></summary>
 
 The icon is WeeJ's app icon, drawn in code in [internal/draw](internal/draw). Pointing at it names each connected board with its profile.
 
-A left click, or Enter on the focused icon, opens Settings. A right click opens the menu: Settings first, then each board that is on, with its name and port or status, its profiles with a check by the active one and each one's shortcut, or a line saying there is none. Then Launch at startup, About WeeJ, which opens the About tab of Settings, Check for updates… with Check automatically (daily, weekly by default, or never), and Quit WeeJ. Settings can leave the profiles out of the menu, or hide the icon altogether.
+A left click, or Enter on the focused icon, opens the window. A right click opens the menu: Settings, which opens it too, then each board that is on, with its name and port or status, its profiles with a check by the active one and each one's shortcut, or a line saying there is none. Then Launch at startup, About WeeJ, which opens the window on About, Check for updates… with Check automatically (daily, weekly by default, or never), and Quit WeeJ. **General** can leave the profiles out of the menu, or hide the icon altogether.
 
 </details>
 
 <details>
-<summary><b>Settings and calibration</b></summary>
+<summary><b>The window and calibration</b></summary>
 
-**Settings** has three tabs, laid out in groups as Windows Settings is: **General** for your boards and the app, **Boards** for what each board's controls do, and **About**.
+**The window** has your boards across the top, each with its status, and **Add board** after them. At the side are the profiles of the open board, with **General** and **About** below. The button left of the boards makes this sidebar thin, with each profile's first letter, and wide again. On the right are **Arrange**, the open board's pages (**Controls**, **Lights** on an SMC-Mixer, and **Settings**), Undo and Redo.
 
-**General** is one list down the middle of the window: your boards, then the app's own settings. Each board's row has a switch on the left that turns the board on or off, its name, its status (Connected in green, Disconnected or Off) and a gear for its settings. The very first time, with no boards yet, it asks how many you have and adds each in turn, and **Add board** adds one more. Under **App** come **Language**, **Launch at startup** (the installed copy only), **Check for updates automatically**, weekly unless the tray menu's Check automatically says daily, and **Install updates automatically**, which installs a new version as soon as it is found and opens WeeJ again (both on by default). Under **Tray** come **Show icon**, which removes the icon when off (open WeeJ again to get back to Settings), and **Profile list**, which puts each board's profiles in the tray menu.
+Every change is saved as you make it. **Undo** (Ctrl+Z) takes back up to 50 of them, one at a time, and **Redo** (Ctrl+Y) brings them back, until the window closes. A knob given a new job, by you or by switching profiles, takes it over the next time you move it.
+
+**Controls** shows the open board, connected or not, so you can set one up without plugging it in: an SMC-Mixer as itself, and a DIY or MIDI board with the controls it was set up with. The drawing shows each level as the board moves, what is muted, and **Needs calibration** on a control calibration hasn't found yet. Click a control, or move or press it on the board, and the panel below shows what it does on the left and what it could do on the right: the jobs under [What a knob can do](#what-a-knob-can-do) or the actions under [What a button can do](#what-a-button-can-do), in groups, with a search box. Clicking one ticks it and clicking it again unticks it, so one knob can do several at once, of any kind: two screens' brightness, or an app's volume and a keyboard backlight. **Clear** unticks them all.
+
+Drag a knob or fader onto another of its kind to move its jobs there, the ones in between moving along by one. With the keyboard, the arrow keys go from control to control, Enter picks one, and Shift with an arrow key moves its jobs. **Arrange** moves the controls themselves, on a DIY or MIDI board: drag each one, or use the arrows, to where it sits on your desk.
+
+**Profiles.** Click one to use it. The pencil beside it opens its card, with its name, its keyboard shortcut, **Export…** and a button that removes it, and **Add a profile** opens the card of a new one, with **Import…**. To set a shortcut, click **Record Shortcut** and press it: it needs Ctrl or Alt with a key, Delete clears it and Escape cancels. One that another app already holds can't be used, since Windows gives a combination to one app only, and the card says so until you press another. Several boards can share a shortcut, and one press then switches all of them; each one notes "Also used by" and the other boards. **Export…** saves the profile to a file, which TheeJ on a Mac reads too, and **Import…** reads such a file, TheeJ's included, or a deej `config.yaml`. One whose name the board already has gets a number, such as Default 2. Jobs land on the same controls, and buttons only come from the same type of board. From a Mac, its apps and the buttons that open or close an app or press keys stay behind, since they name a Mac's apps and keys. A deej config's sliders land on the knobs on their inputs (its `com_port` is left out on purpose, because WeeJ finds the board by itself and Windows can renumber ports). A line in the window says what was left out.
+
+**Lights** picks one of the SMC-Mixer's patterns, each shown as a still picture.
+
+**Settings** is about the open board: its name, its type (fixed once added), **Use this board**, which turns it on or off, its status with **Reconnect**, and its **Device**. That is Automatic, which finds the board among the ports no other board uses, or a fixed one. On an SMC-Mixer, Automatic finds whichever SMC-Mixer is plugged in, over USB or Bluetooth, and one set to an input that isn't there finds it the same way. A Bluetooth bridge's port, such as Bt Midi Connector's SMC-Mixer-bt, is listed even with no mixer behind it, so Automatic uses it only while no other SMC-Mixer is free, and moves to the mixer once you plug it in. A DIY board adds **Baud rate**, which must match `Serial.begin()` in your sketch, and **Speed**, how long a knob has to be still before its change lands: Slow (0.3 seconds, recommended), Medium (0.22), Fast (0.18) or Super fast (0.15). The volumes are not affected; they always follow the knob. **Next profile** and **Previous profile** take a shortcut each. **Calibrate** runs the calibration again (not on an SMC-Mixer), and **Remove board** asks first, since the board's profiles and calibration go with it.
 
 **Add board** asks for a name and a type: **DIY (Arduino)**, **SMC-Mixer** or **Other MIDI**. A DIY board also asks for its COM port and baud rate, an Other MIDI board for its MIDI input, and both for how many knobs, faders and buttons it has; calibration follows. A port or input another board uses says so. An SMC-Mixer's input is Automatic unless you pick one, and its controls are known, so it is ready at once.
 
-**The gear** opens a board's settings: its name, its type (fixed once added), its port with Refresh and Reconnect, and its status. **Port** is Automatic, which finds the board among the ports no other board uses, or a fixed one. On an SMC-Mixer, Automatic finds whichever SMC-Mixer is plugged in, over USB or Bluetooth, and one set to an input that isn't there finds it the same way. A Bluetooth bridge's port, such as Bt Midi Connector's SMC-Mixer-bt, is listed even with no mixer behind it, so Automatic uses it only while no other SMC-Mixer is free, and moves to the mixer once you plug it in. A DIY board adds **Baud rate**, which must match `Serial.begin()` in your sketch, and **Speed**, how long a knob has to be still before its change lands: Slow (0.3 seconds, recommended), Medium (0.22), Fast (0.18) or Super fast (0.15). The volumes are not affected; they always follow the knob. An SMC-Mixer has **Button lights**. **Next profile** and **Previous profile** take a shortcut each. **Calibrate** runs the calibration again (not on an SMC-Mixer), and **Remove board** asks first, since the board's profiles and calibration go with it.
+**General** has **Language**, **Launch at startup** (the installed copy only), **Check automatically** (daily, weekly by default, or never) and **Install updates automatically**, which installs a new version as soon as it is found and opens WeeJ again (on by default). Under **Tray** come **Show icon**, which removes the icon when off (open WeeJ again to get back here), and **Profile list**, which puts each board's profiles in the tray menu.
 
-**Boards** shows one board at a time, connected or not, so you can edit one without plugging it in. It has one toolbar: the board, the **profile** you are editing (a name, the jobs of every control, and an optional keyboard shortcut), a **⋯** menu, the board's status when it isn't connected, and Draw | List. The ⋯ menu has **Edit profile…** for the profile's name and shortcut, adds or removes a profile, imports or exports one, and opens the board's settings. To set a shortcut, click Record Shortcut and press it: it needs Ctrl or Alt with a key, Delete clears it and Escape cancels. A set shortcut shows as keys. One that another app already holds can't be used, since Windows gives a combination to one app only, and the button says so until you press another. Several boards can share a shortcut, and one press then switches all of them; each one notes "Also used by" and the other boards. **Export…** saves the profile shown to a file, which TheeJ on a Mac reads too, and **Import…** reads such a file, TheeJ's included, or a deej `config.yaml`, as a new profile of the board, kept with Apply. One whose name the board already has gets a number, such as Default 2. Jobs land on the same controls, and buttons only come from the same type of board. From a Mac, its apps and the buttons that open or close an app or press keys stay behind, since they name a Mac's apps and keys. A deej config's sliders land on the knobs on their inputs (its `com_port` is left out on purpose, because WeeJ finds the board by itself and Windows can renumber ports). A line under the toolbar says what was left out.
+**About** shows the version, with Check for updates… and, once a beta has run on this PC, a switch to look for newer betas, and links to the website, to zolfer.com and to TheeJ, WeeJ's sibling on macOS.
 
-**Draw** and **List** show the board two ways. **Draw** shows it as it sits on your desk: an SMC-Mixer as itself, and a DIY or MIDI board with the controls it was set up with. The gear beside Draw shows arrows that move the control picked to where it sits on your desk. **List** shows three cards side by side, Knobs, Faders and Buttons, each showing ten at a time and scrolling past that. Drag a knob or fader by the six dots before its name onto another of its kind to move its jobs there, the ones in between shifting along, while the controls stay where they are. Either way, clicking a knob or fader opens a menu of the jobs under [What a knob can do](#what-a-knob-can-do), each with its icon. Clicking a job ticks it and clicking it again unticks it, so one knob can do several at once, of any kind: two screens' brightness, or an app's volume and a keyboard backlight. Clear unticks them all. Clicking a button opens the actions under [What a button can do](#what-a-button-can-do) in the same way. Moving or pressing a control lights it up on the page, so you can tell which is which. A control calibration hasn't found yet says **Needs calibration** in red, in Draw and in List. The list of what a control does has a search box, which finds items by their name or their section's, and a click on a section's heading folds it. WeeJ keeps the folded ones folded, with the number of ticks in them beside the name.
-
-**About** shows the version, with Check for updates… and, in a beta, a switch to look for newer betas, and links to the website, to zolfer.com and to TheeJ, WeeJ's sibling on macOS.
-
-**Apply** saves at once, makes each board's profile shown its active one, and leaves the window open. It stays greyed out until something differs from what's saved, and goes grey again once applied or when a change is undone. The switch, Add board, Remove board, the gear's own Save, the language and Launch at startup take effect at once, without Apply. A knob given a new job, by Apply or by switching profiles, takes it over the next time you move it.
-
-**Calibration** learns each control of a DIY or MIDI board: which input it is, which way it turns and where its ends are. It runs after Add board, and **Calibrate** in the board's gear runs it again. A board that connects with a control not found yet opens it by itself, for those controls, once each time WeeJ starts:
+**Calibration** learns each control of a DIY or MIDI board: which input it is, which way it turns and where its ends are. It runs on the drawing after Add board, and **Calibrate** in the board's Settings runs it again. A board that connects with a control not found yet opens it by itself, for those controls, once each time WeeJ starts:
 
 1. Turn every knob and fader to 0%, and press **Next**.
 2. Turn every knob and fader to 100%, and press **Next**. Each one's two ends give its travel and which way it turns, so a pot wired the other way round just works.
@@ -185,7 +193,7 @@ scripts\installer.bat         # build dist\WeeJ-<version>-x64-setup.exe on this 
 
 `scripts\installer.bat` needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
-**Run at login.** The installed copy turns this on with **Launch at startup** in the menu or in Settings. For a build run from this folder, `scripts\install.bat` starts it at login and restarts it if it crashes, logging to `%TEMP%\weej.log`; `scripts\install.bat --uninstall` removes it. Quit from the menu really does quit.
+**Run at login.** The installed copy turns this on with **Launch at startup** in the menu or in General. For a build run from this folder, `scripts\install.bat` starts it at login and restarts it if it crashes, logging to `%TEMP%\weej.log`; `scripts\install.bat --uninstall` removes it. Quit from the menu really does quit.
 
 **Release.** Raise `AppVersion` in [version.go](internal/core/version.go), write its notes in `release-notes/<version>.json` (its `version`, its `date` and, for each of the 12 languages, the same lines saying what changed), and merge to `main` (pull requests go to `dev`, and `dev` merges to `main`). A version with a dash, such as `2.7.0-beta.1`, is a beta: merged to `dev`, it is published as a pre-release, which GitHub never calls the latest, so only betas update to it. `main` never publishes a beta, and `dev` publishes nothing else. The [release workflow](.github/workflows/release.yml) sees a version with no release yet, builds the installers and zips for 64-bit and 32-bit Windows, `latest.json` and checksums, and publishes them as a GitHub release, tagging the merged commit `v<version>`. The release's text is the English notes, and `latest.json` carries the notes of every version (betas only in a beta), which WeeJ shows before it updates. They are built into the app too, for after. A pull request that changes the workflow or the installer builds everything without publishing. `release.bat` on `main` still tags a release by hand and prints the installer's download link; the workflow refuses a tag that isn't on `main`, so a release is always merged code. It runs on a Windows runner, so it also runs the tests of the Windows-only packages.
 
@@ -194,7 +202,7 @@ scripts\installer.bat         # build dist\WeeJ-<version>-x64-setup.exe on this 
 <details>
 <summary><b>Tuning</b></summary>
 
-Your boards, what each control does and which input it is on live in Settings, not in source. A fresh install has no boards, and Settings asks for them. Settings are stored as JSON in `%APPDATA%\WeeJ\settings.json`: delete it and restart WeeJ to start over. The log is `%LOCALAPPDATA%\WeeJ\weej.log`.
+Your boards, what each control does and which input it is on are set in the window, not in source. A fresh install has no boards, and WeeJ asks for them. All of it is stored as JSON in `%APPDATA%\WeeJ\settings.json`: delete it and restart WeeJ to start over. The log is `%LOCALAPPDATA%\WeeJ\weej.log`.
 
 Constants, then rebuild:
 

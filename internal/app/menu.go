@@ -52,7 +52,7 @@ func (app *App) refreshTrayNow() {
 
 	app.tray.SetIcon(draw.AppIcon(app.tray.IconSize()))
 
-	tip := "WeeJ: " + app.tr("not_connected")
+	tip := "WeeJ: " + app.tr("status.disconnected")
 	if len(names) > 0 {
 		tip = "WeeJ: " + strings.Join(names, ", ")
 	}
@@ -68,9 +68,7 @@ func (app *App) refreshTrayNow() {
 		app.balloonClick = nil
 		next := app.snapshotSettings()
 		next.TrayTipShown = true
-		if err := app.persistSettings(next); err != nil {
-			app.log("Could not save settings: " + err.Error())
-		}
+		app.persistSettings(next)
 	}
 }
 
@@ -161,7 +159,7 @@ func (app *App) statusLine(connected, busy bool, port string) string {
 	case busy:
 		return app.trVars("port_busy", v1("port", port))
 	}
-	return app.tr("not_connected")
+	return app.tr("status.disconnected")
 }
 
 func (app *App) toggleLogin() { app.setLogin(!sys.LoginEnabled(app.self)) }
@@ -184,11 +182,14 @@ func (app *App) updateMenuItem(s core.Settings) winui.MenuItem {
 	checking, installing, step, pending := app.checking, app.installing, app.installStep, app.restartPending
 	app.mu.Unlock()
 
-	if checking || installing || pending {
+	if checking {
+		return winui.MenuItem{Text: app.tr("check"), Disabled: true}
+	}
+	if installing || pending {
 		return winui.MenuItem{Text: app.updateStepText(step, s.AvailableVersion), Disabled: true}
 	}
-	if s.AvailableVersion != "" && core.IsNewer(s.AvailableVersion, core.AppVersion) {
-		text := app.tr("update_available") + " " + app.trVars("install_now", v1("version", s.AvailableVersion))
+	if v := app.updateFound(); v != "" {
+		text := app.tr("update_available") + " " + app.trVars("install_now", v1("version", v))
 		return winui.MenuItem{Text: text, Bold: true, OnClick: app.startUpdateNow}
 	}
 	return winui.MenuItem{Text: app.tr("check"), OnClick: func() { app.manualCheckUpdate() }}
@@ -207,22 +208,24 @@ func (app *App) updateStepText(step updater.Step, availableVersion string) strin
 	}
 }
 
+// updateChoice is how often to check for updates, which the tray and General offer.
+type updateChoice struct {
+	key     string
+	seconds int
+}
+
+var updateChoices = []updateChoice{{"daily", 86400}, {"weekly", 604800}, {"never", 0}}
+
 func (app *App) autoUpdateMenuItems(every int) []winui.MenuItem {
-	opts := []struct {
-		key     string
-		seconds int
-	}{{"daily", 86400}, {"weekly", 604800}, {"never", 0}}
-	items := make([]winui.MenuItem, 0, len(opts))
-	for _, o := range opts {
+	items := make([]winui.MenuItem, 0, len(updateChoices))
+	for _, o := range updateChoices {
 		seconds := o.seconds
 		items = append(items, winui.MenuItem{
 			Text: app.tr(o.key), Checked: every == seconds,
 			OnClick: func() {
 				cur := app.snapshotSettings()
 				cur.UpdateEvery = seconds
-				if err := app.persistSettings(cur); err != nil {
-					app.log("Could not save settings: " + err.Error())
-				}
+				app.persistSettings(cur)
 				if win := app.settingsWin; win != nil {
 					win.Send(map[string]any{"type": "updateEvery", "updateEvery": seconds})
 				}
@@ -232,7 +235,9 @@ func (app *App) autoUpdateMenuItems(every int) []winui.MenuItem {
 	return items
 }
 
-func (app *App) quit() {
+func (app *App) quit() { app.closeSettingsThen(app.quitNow) }
+
+func (app *App) quitNow() {
 	app.shutdown()
 	app.loop.Quit(0)
 }

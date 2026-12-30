@@ -7,6 +7,21 @@ import (
 	"time"
 )
 
+func TestLightSampleHasSomethingToShowOfEachPattern(t *testing.T) {
+	for _, p := range LightPatterns {
+		places := LightSample(p)
+		if p == "off" {
+			if len(places) != 0 {
+				t.Errorf("off lights %v", places)
+			}
+			continue
+		}
+		if len(places) < 1 || slices.Min(places) < 0 || slices.Max(places) > 31 {
+			t.Errorf("%s = %v, want places on the grid", p, places)
+		}
+	}
+}
+
 func TestLightFramesLightOnlyTheStripButtons(t *testing.T) {
 	all := SMCStripButtons()
 	for _, p := range LightPatterns {

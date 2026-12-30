@@ -1,0 +1,418 @@
+{
+  "version": 2,
+  "devices": [
+    {
+      "id": "d1",
+      "name": "Desk",
+      "type": "diy",
+      "enabled": true,
+      "port": "COM6",
+      "baudRate": 115200,
+      "speed": "fast",
+      "controls": [
+        {
+          "kind": "knob",
+          "input": 3,
+          "reverse": true,
+          "min": 12,
+          "max": 1000
+        },
+        {
+          "kind": "knob",
+          "input": 1,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 2,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 0,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 4,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": 5,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": 6,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": 7,
+          "min": 0,
+          "max": 1023
+        }
+      ],
+      "layout": [
+        [
+          3,
+          0
+        ],
+        [
+          1,
+          2,
+          4
+        ],
+        [
+          7,
+          6,
+          5
+        ]
+      ],
+      "view": "list",
+      "profiles": [
+        {
+          "name": "Default",
+          "jobs": [
+            [
+              {
+                "kind": "master"
+              },
+              {
+                "kind": "app",
+                "exe": "tidepool.exe"
+              }
+            ],
+            [
+              {
+                "kind": "brightness",
+                "screen": 1
+              },
+              {
+                "kind": "contrast",
+                "screen": 2
+              }
+            ],
+            [
+              {
+                "kind": "microphone"
+              }
+            ],
+            [],
+            [
+              {
+                "kind": "nightLight"
+              },
+              {
+                "kind": "zoom"
+              },
+              {
+                "kind": "builtinBrightness"
+              },
+              {
+                "kind": "externalKeyboard"
+              }
+            ],
+            [],
+            [],
+            []
+          ],
+          "buttons": {
+            "5": [
+              "media.playpause"
+            ],
+            "6": [
+              "open:C:\\Program Files\\Tidepool\\Tidepool.exe",
+              "url:https://example.com/"
+            ],
+            "7": [
+              "close:tidepool.exe",
+              "keys:6:83:S"
+            ]
+          }
+        },
+        {
+          "name": "Games",
+          "shortcut": {
+            "vk": 112,
+            "mods": 2,
+            "key": "F1"
+          },
+          "jobs": [
+            [
+              {
+                "kind": "focusedApp"
+              },
+              {
+                "kind": "otherApps"
+              },
+              {
+                "kind": "systemSounds"
+              }
+            ],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "buttons": {}
+        }
+      ],
+      "profile": 1,
+      "nextProfile": {
+        "vk": 113,
+        "mods": 2,
+        "key": "F2"
+      },
+      "previousProfile": {
+        "vk": 114,
+        "mods": 3,
+        "key": "F3"
+      }
+    },
+    {
+      "id": "d3",
+      "name": "Mixer",
+      "type": "smc",
+      "enabled": true,
+      "port": "SMC-Mixer",
+      "speed": "slow",
+      "controls": [
+        {
+          "kind": "fader",
+          "input": 40,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 41,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 42,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 43,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 44,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 45,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 46,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "fader",
+          "input": 47,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 30,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 31,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 32,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 33,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 34,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 35,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 36,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": 37,
+          "min": 0,
+          "max": 1023
+        }
+      ],
+      "view": "draw",
+      "profiles": [
+        {
+          "name": "Default",
+          "jobs": [
+            [
+              {
+                "kind": "master"
+              }
+            ],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "buttons": {
+            "136": [
+              "lights.next"
+            ],
+            "144": [
+              "mute.all",
+              "mute:0"
+            ]
+          }
+        }
+      ],
+      "profile": 0,
+      "lights": "wave"
+    },
+    {
+      "id": "d4",
+      "name": "Pads",
+      "type": "midi",
+      "enabled": false,
+      "port": "",
+      "speed": "slow",
+      "controls": [
+        {
+          "kind": "knob",
+          "input": 5,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "knob",
+          "input": null,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": null,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": 41,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": null,
+          "min": 0,
+          "max": 1023
+        },
+        {
+          "kind": "button",
+          "input": null,
+          "min": 0,
+          "max": 1023
+        }
+      ],
+      "layout": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "view": "draw",
+      "profiles": [
+        {
+          "name": "Default",
+          "jobs": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "buttons": {}
+        }
+      ],
+      "profile": 0
+    }
+  ],
+  "added": 4,
+  "hideTrayIcon": true,
+  "showProfileList": false,
+  "language": "it",
+  "showDataInMenu": false,
+  "updateEvery": 86400,
+  "installUpdates": false,
+  "lastUpdateCheck": "2026-12-20T09:30:00Z",
+  "availableVersion": "",
+  "notifiedVersion": "",
+  "updatedTo": "3.1.3",
+  "updatedFrom": "3.1.2",
+  "trayTipShown": true,
+  "changeLog": true,
+  "checkBetas": true
+}

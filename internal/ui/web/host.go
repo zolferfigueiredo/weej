@@ -47,36 +47,15 @@ func Available() (version string, ok bool) {
 }
 
 type Options struct {
-	Title     string
-	Width     int // DIP
-	Height    int // DIP
-	MinHeight int // DIP
+	Title  string
+	Width  int // DIP
+	Height int // DIP
 
 	NoClose bool
-	Modal   bool
-	// Resizable lets the user size and maximize it; once dragged to a size, it stops following
-	// its page's height.
+	// Resizable lets the user size and maximize it. Any other window follows its page's height.
 	Resizable bool
 
 	OnClose func()
-	// Runs before a Modal window's loop starts, so its onMessage can reach the Window.
-	OnOpen func(*Window)
-
-	// Owner makes a popup instead: borderless and owned by Owner. It stays hidden until
-	// ShowAt opens it beside a rect in Owner's page the way a submenu opens, and it hides again,
-	// rather than closing, as soon as it loses focus, so the next ShowAt is instant.
-	// MaxHeight caps it (DIP); a longer page scrolls.
-	Owner     *Window
-	MaxHeight int
-	OnHide    func()
-}
-
-// Rect is a rectangle in a page's own CSS pixels, as getBoundingClientRect reports it.
-type Rect struct {
-	Left   float64 `json:"left"`
-	Top    float64 `json:"top"`
-	Right  float64 `json:"right"`
-	Bottom float64 `json:"bottom"`
 }
 
 type Window struct {
@@ -88,28 +67,15 @@ type Window struct {
 
 	scale          float64
 	frameW, frameH int32
-	work           rect32
 	widthPx        int32
-	minHeightPx    int32
-	userSized      bool
-	dark           bool
 	brush          uintptr
-	// neededPx is the client height the page last asked for, clamped to the work area.
-	neededPx int32
-	// roomPx is the tallest the client area can be on the window's monitor, as last sent.
-	roomPx int32
-
-	// Popups only.
-	popup        bool
-	visible      bool
-	anchor       rect32 // screen pixels
-	maxHeightPx  int32
-	lastHeightPx int32
+	dark           bool
 
 	// UI thread only.
 	ready   bool
 	pending []string
 	shown   bool
+	closing bool
 
 	closed int32
 }
@@ -121,7 +87,10 @@ var (
 	retired   []*edge.Chromium
 )
 
-const showFallbackTimer = 1
+const (
+	showFallbackTimer = 1
+	flushTimer        = 2
+)
 
 // The smallest a Resizable window can be dragged to, in DIP.
 const minResizeW, minResizeH = 720, 480
@@ -130,77 +99,47 @@ func dipToPx(dip int, scale float64) int32 {
 	return int32(math.Round(float64(dip) * scale))
 }
 
-// Matches app.css --bg, so nothing flashes before the page paints.
+// Matches app.css --side, so nothing flashes before the page paints and Windows 11's title bar is one
+// with the header.
 func themeRGB(dark bool) (r, g, b uint8) {
 	if dark {
-		return 0x20, 0x20, 0x20
+		return 0x23, 0x23, 0x26
 	}
-	return 0xF3, 0xF3, 0xF3
+	return 0xEC, 0xEA, 0xE5
 }
 
-// Open must run on the UI thread. The window stays hidden until the page reports its
-// height (or a short fallback timer fires), so it appears at its final size with content.
-// A Modal window's Open returns only once it has closed.
+// Open must run on the UI thread. The window stays hidden until the page reports its height (or a
+// short fallback timer fires), so it appears at its final size with content.
 func Open(invoke func(func()), page string, opts Options, onMessage func(msg []byte)) (*Window, error) {
-	popup := opts.Owner != nil
-	var hwnd uintptr
-	if popup {
-		// Created over its owner, so it takes that monitor's DPI from the start.
-		origin := clientOrigin(opts.Owner.hwnd)
-		hwnd = createPopupHidden(opts.Owner.hwnd, origin.X, origin.Y)
-	} else {
-		hwnd = createWindowHidden(opts.Title, opts.Resizable)
-	}
+	hwnd := createWindowHidden(opts.Title, opts.Resizable)
 	if hwnd == 0 {
 		return nil, fmt.Errorf("web: CreateWindowExW failed for %q", page)
 	}
 
-	w := &Window{hwnd: hwnd, invoke: invoke, opts: opts, onMessage: onMessage, popup: popup}
+	w := &Window{hwnd: hwnd, invoke: invoke, opts: opts, onMessage: onMessage}
 	registerLive(hwnd, w)
-
-	w.scale = dpiForWindow(hwnd)
-	outer := windowRect(hwnd)
-	inner := clientRect(hwnd)
-	w.frameW = (outer.Right - outer.Left) - (inner.Right - inner.Left)
-	w.frameH = (outer.Bottom - outer.Top) - (inner.Bottom - inner.Top)
-	if popup {
-		w.work = monitorWorkArea(hwnd)
-	} else {
-		w.work = workArea()
-	}
-	w.widthPx = dipToPx(opts.Width, w.scale)
-	if maxW := (w.work.Right - w.work.Left) - w.frameW; !popup && maxW > 0 && w.widthPx > maxW {
-		w.widthPx = maxW
-	}
-	w.minHeightPx = dipToPx(opts.MinHeight, w.scale)
-	w.maxHeightPx = dipToPx(opts.MaxHeight, w.scale)
+	w.measure()
 	w.applyTheme(!sys.AppsLight())
-	if popup {
-		// Laid out at its final width while hidden; ShowAt places it.
-		r := windowRect(hwnd)
-		setWindowPos(hwnd, r.Left, r.Top, w.widthPx, dipToPx(opts.Height, w.scale), swpNoZorder|swpNoActivate)
-	} else {
-		w.resizeTo(dipToPx(opts.Height, w.scale), true)
-	}
-
+	w.resizeTo(dipToPx(opts.Height, w.scale), true)
 	if opts.NoClose {
 		disableCloseBox(hwnd)
 	}
 
 	w.embed(page)
-
-	if opts.OnOpen != nil {
-		opts.OnOpen(w)
-	}
-	if !popup {
-		setTimer(hwnd, showFallbackTimer, 1500)
-	}
-
-	if opts.Modal {
-		w.runModalLoop()
-	}
-
+	setTimer(hwnd, showFallbackTimer, 1500)
 	return w, nil
+}
+
+// measure takes the scale of the monitor the window is on, and what follows from it.
+func (w *Window) measure() {
+	w.scale = dpiForWindow(w.hwnd)
+	w.widthPx = dipToPx(w.opts.Width, w.scale)
+	if isMinimized(w.hwnd) {
+		return // with no page area, the frame can't be told from it
+	}
+	outer, inner := windowRect(w.hwnd), clientRect(w.hwnd)
+	w.frameW = (outer.Right - outer.Left) - (inner.Right - inner.Left)
+	w.frameH = (outer.Bottom - outer.Top) - (inner.Bottom - inner.Top)
 }
 
 func (w *Window) embed(page string) {
@@ -273,8 +212,8 @@ func (w *Window) focusWebView() {
 
 func (w *Window) applyTheme(dark bool) {
 	w.dark = dark
-	setDarkTitleBar(w.hwnd, dark)
 	r, g, b := themeRGB(dark)
+	setTitleBar(w.hwnd, dark, r, g, b)
 	old := w.brush
 	w.brush = createSolidBrush(r, g, b)
 	if old != 0 {
@@ -295,7 +234,7 @@ func (w *Window) SetTheme(dark bool) {
 }
 
 func (w *Window) showOnce() {
-	if w.shown || w.isClosed() {
+	if w.shown || w.closing || w.isClosed() {
 		return
 	}
 	w.shown = true
@@ -329,10 +268,14 @@ func (w *Window) onWebMessage(message string, sender *edge.ICoreWebView2, args *
 	}
 	switch probe.Type {
 	case "height":
-		w.resizeTo(int32(math.Ceil(probe.Value)), false)
-		if !w.popup {
-			w.showOnce()
+		if !w.opts.Resizable {
+			w.resizeTo(int32(math.Ceil(probe.Value)), false)
 		}
+		w.showOnce()
+		return
+	case "flushed":
+		// Not from in here: this runs inside a WebView2 callback.
+		w.invoke(w.destroy)
 		return
 	case "pageError":
 		logf("web: page error: %s (%s:%d)", probe.Message, probe.Source, probe.Line)
@@ -349,169 +292,22 @@ func (w *Window) onWebMessage(message string, sender *edge.ICoreWebView2, args *
 	}
 }
 
-// resizeTo sets the client height in physical pixels, clamped to the work area. Only the
-// first call centres the window; later ones keep it where the user put it.
+// resizeTo sets the client height in physical pixels, clamped to the work area. Only the first call
+// centres the window; later ones keep it where the user put it.
 func (w *Window) resizeTo(heightPx int32, center bool) {
-	if w.popup {
-		w.lastHeightPx = heightPx
-		if w.visible {
-			w.placePopup(heightPx)
-		}
-		return
-	}
-	work := w.work
+	work := workArea()
 	if !center {
 		work = monitorWorkArea(w.hwnd)
 	}
-	room := (work.Bottom - work.Top) - w.frameH
-	// The page fits its longest lists into this, rather than scroll as a whole. The first call
-	// comes before the page exists, so the first one the page asks for sends it.
-	if !center && room > 0 && room != w.roomPx {
-		w.roomPx = room
-		w.Send(map[string]any{"type": "room", "value": room})
+	totalW := min(w.widthPx+w.frameW, work.Right-work.Left)
+	totalH := min(heightPx+w.frameH, work.Bottom-work.Top)
+	x, y := work.Left+(work.Right-work.Left-totalW)/2, work.Top+(work.Bottom-work.Top-totalH)/2
+	if !center {
+		cur := windowRect(w.hwnd)
+		x, y = cur.Left, max(min(cur.Top, work.Bottom-totalH), work.Top)
 	}
-	if heightPx < w.minHeightPx {
-		heightPx = w.minHeightPx
-	}
-	if room > 0 && heightPx > room {
-		heightPx = room
-	}
-	w.neededPx = heightPx
-	// Maximized, it keeps its size and a longer page scrolls.
-	if zoomed, _, _ := procIsZoomed.Call(w.hwnd); zoomed != 0 {
-		w.resizeWebView()
-		return
-	}
-	cur := windowRect(w.hwnd)
-	totalW := w.widthPx + w.frameW
-	if w.userSized {
-		// Sized by hand, it keeps that size unless the page needs more height.
-		if in := clientRect(w.hwnd); in.Bottom-in.Top >= heightPx {
-			w.resizeWebView()
-			return
-		}
-		totalW = cur.Right - cur.Left
-	}
-	totalH := heightPx + w.frameH
-	if center {
-		x := work.Left + ((work.Right-work.Left)-totalW)/2
-		y := work.Top + ((work.Bottom-work.Top)-totalH)/2
-		setWindowPos(w.hwnd, x, y, totalW, totalH, swpNoZorder|swpNoActivate)
-	} else {
-		y := cur.Top
-		if y+totalH > work.Bottom {
-			y = work.Bottom - totalH
-		}
-		if y < work.Top {
-			y = work.Top
-		}
-		setWindowPos(w.hwnd, cur.Left, y, totalW, totalH, swpNoZorder|swpNoActivate)
-	}
+	setWindowPos(w.hwnd, x, y, totalW, totalH, swpNoZorder|swpNoActivate)
 	w.resizeWebView()
-}
-
-// placePopup opens the popup beside its anchor, the way a submenu opens: to the right, or to
-// the left when the right has no room, with its top level with the anchor's and moved up as
-// far as the screen needs.
-func (w *Window) placePopup(heightPx int32) {
-	a, work := w.anchor, w.work
-	if w.maxHeightPx > 0 && heightPx > w.maxHeightPx {
-		heightPx = w.maxHeightPx
-	}
-	if maxH := work.Bottom - work.Top; heightPx > maxH {
-		heightPx = maxH
-	}
-	gap := dipToPx(4, w.scale)
-
-	x := a.Right + gap
-	if x+w.widthPx > work.Right {
-		x = a.Left - gap - w.widthPx
-	}
-	if x+w.widthPx > work.Right {
-		x = work.Right - w.widthPx
-	}
-	if x < work.Left {
-		x = work.Left
-	}
-
-	y := a.Top
-	if y+heightPx > work.Bottom {
-		y = work.Bottom - heightPx
-	}
-	if y < work.Top {
-		y = work.Top
-	}
-	setWindowPos(w.hwnd, x, y, w.widthPx, heightPx, swpNoZorder|swpNoActivate)
-	w.resizeWebView()
-}
-
-// ShowAt opens a popup beside anchor, a rect in its owner's page, heightPx tall (physical
-// pixels, capped by MaxHeight and the screen), and gives it focus. Safe from any goroutine.
-func (w *Window) ShowAt(anchor Rect, heightPx int32) {
-	w.invoke(func() {
-		if w.isClosed() || !w.popup {
-			return
-		}
-		owner := w.opts.Owner
-		w.anchor = owner.screenRect(anchor)
-		w.work = monitorWorkArea(owner.hwnd)
-		if heightPx > 0 {
-			w.lastHeightPx = heightPx
-		}
-		w.placePopup(w.lastHeightPx)
-		w.visible = true
-		showWindow(w.hwnd, swShow)
-		// A WebView created inside a hidden window stays blank until told it is visible.
-		if w.chromium != nil {
-			if c := w.chromium.GetController(); c != nil {
-				_ = c.PutIsVisible(true)
-			}
-		}
-		setForegroundWindow(w.hwnd)
-		w.focusWebView()
-	})
-}
-
-// Hide puts a popup away until the next ShowAt. Safe from any goroutine.
-func (w *Window) Hide() {
-	w.invoke(func() {
-		if !w.isClosed() {
-			w.hidePopup()
-		}
-	})
-}
-
-func (w *Window) hidePopup() {
-	if !w.visible {
-		return
-	}
-	w.visible = false
-	showWindow(w.hwnd, swHide)
-	if w.opts.OnHide != nil {
-		w.opts.OnHide()
-	}
-}
-
-// screenRect converts a rect in this window's page to screen pixels.
-func (w *Window) screenRect(r Rect) rect32 {
-	origin := clientOrigin(w.hwnd)
-	px := func(v float64) int32 { return int32(math.Round(v * w.scale)) }
-	return rect32{
-		Left:   origin.X + px(r.Left),
-		Top:    origin.Y + px(r.Top),
-		Right:  origin.X + px(r.Right),
-		Bottom: origin.Y + px(r.Bottom),
-	}
-}
-
-func (w *Window) runModalLoop() {
-	for !w.isClosed() {
-		if !pumpOne() {
-			// WM_QUIT belongs to the whole application: repost it for the outer loop.
-			postQuitMessage()
-			return
-		}
-	}
 }
 
 func (w *Window) handleDestroyed() {
@@ -567,31 +363,42 @@ func (w *Window) Send(v any) {
 	})
 }
 
-func (w *Window) Close() {
-	w.invoke(func() {
-		if w.isClosed() {
-			return
-		}
-		destroyWindow(w.hwnd)
-	})
+// Close puts the window away, has its page send what was just changed in it, and destroys it once
+// that has arrived. Safe from any goroutine.
+func (w *Window) Close() { w.invoke(w.close) }
+
+func (w *Window) close() {
+	if w.isClosed() || w.closing {
+		return
+	}
+	w.closing = true
+	if !w.ready {
+		w.destroy()
+		return
+	}
+	showWindow(w.hwnd, swHide)
+	w.Send(map[string]any{"type": "flush"})
+	setTimer(w.hwnd, flushTimer, 1000)
 }
+
+func (w *Window) destroy() {
+	if !w.isClosed() {
+		destroyWindow(w.hwnd)
+	}
+}
+
+// Closing tells whether the window is on its way out. UI thread only.
+func (w *Window) Closing() bool { return w.closing }
 
 func (w *Window) Focus() {
 	w.invoke(func() {
-		if w.isClosed() {
+		if w.isClosed() || w.closing {
 			return
 		}
-		showWindow(w.hwnd, swRestore)
+		if isMinimized(w.hwnd) {
+			showWindow(w.hwnd, swRestore)
+		}
 		setForegroundWindow(w.hwnd)
 		w.focusWebView()
-	})
-}
-
-func (w *Window) SetTitle(s string) {
-	w.invoke(func() {
-		if w.isClosed() {
-			return
-		}
-		setWindowText(w.hwnd, s)
 	})
 }

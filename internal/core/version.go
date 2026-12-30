@@ -2,4 +2,4 @@ package core
 
 const AppName = "WeeJ"
 
-const AppVersion = "3.1.3"
+const AppVersion = "4.0.0-beta.1"

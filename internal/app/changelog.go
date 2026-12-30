@@ -119,9 +119,7 @@ func (app *App) setChangeLog(on bool) {
 	app.changes.Set(on)
 	s := app.snapshotSettings()
 	s.ChangeLog = on
-	if err := app.persistSettings(s); err != nil {
-		app.log("Could not save settings: " + err.Error())
-	}
+	app.persistSettings(s)
 	app.note("WeeJ %s: change log on", core.AppVersion)
 	if win := app.settingsWin; win != nil {
 		win.Send(map[string]any{"type": "changeLog", "on": app.changes.On()})

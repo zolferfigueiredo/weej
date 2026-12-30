@@ -56,6 +56,8 @@ type CalState struct {
 	Other   int
 	Index   int
 	Total   int
+	// Found is the controls this run is done with that have an input.
+	Found []int
 }
 
 const (
@@ -190,6 +192,19 @@ func (c *Calibration) Feed(raw []int) {
 			c.base[i] = v
 		}
 	}
+	// A knob already found is still on its way to 0%, and only a move away from there counts as
+	// turning it.
+	for _, k := range c.order[:c.pos] {
+		ctl := c.controls[k]
+		if ctl.Kind == KindButton || ctl.Input < 0 || ctl.Input >= len(raw) || raw[ctl.Input] < 0 {
+			continue
+		}
+		if ctl.Reverse {
+			c.base[ctl.Input] = max(c.base[ctl.Input], raw[ctl.Input])
+		} else {
+			c.base[ctl.Input] = min(c.base[ctl.Input], raw[ctl.Input])
+		}
+	}
 	defer func() { copy(c.last, raw) }()
 	k := c.current()
 	if k < 0 || c.stage != "" {
@@ -295,6 +310,11 @@ func (c *Calibration) press(input int) {
 func (c *Calibration) State() CalState {
 	k := c.current()
 	s := CalState{Control: k, Stage: CalDone, Index: c.pos, Total: len(c.order), Warning: c.warning, Other: c.other}
+	for _, i := range c.order[:c.pos] {
+		if c.controls[i].Input >= 0 {
+			s.Found = append(s.Found, i)
+		}
+	}
 	switch {
 	case c.stage != "":
 		s.Stage = c.stage

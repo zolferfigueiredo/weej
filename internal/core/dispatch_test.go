@@ -2,6 +2,7 @@ package core
 
 import (
 	"reflect"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -79,6 +80,21 @@ func (f *fakeApplier) HUD(job Job, s float64) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.huds = append(f.huds, job)
+}
+
+func TestEngineListsTheMutedColumns(t *testing.T) {
+	e := NewEngine(&fakeApplier{})
+	setup := Setup{Columns: []int{0, 1, 2}, Profiles: []Profile{{Jobs: [][]Job{{{Kind: JobMaster}}, {}, {{Kind: JobMicrophone}}}}}}
+	e.ToggleMute(2, setup)
+	e.ToggleMute(0, setup)
+	if got := e.Muted(); !slices.Equal(got, []int{0, 2}) {
+		t.Errorf("muted = %v, want 0 and 2", got)
+	}
+	e.ToggleMute(0, setup)
+	e.UnmuteAll(setup)
+	if got := e.Muted(); len(got) != 0 {
+		t.Errorf("muted = %v, want none", got)
+	}
 }
 
 func TestEngineImmediateJobsApplyAtOnce(t *testing.T) {

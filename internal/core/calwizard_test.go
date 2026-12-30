@@ -47,8 +47,11 @@ func TestWizardReadsBothEndsThenFindsEachPot(t *testing.T) {
 	if s := r.c.State(); s.Stage != CalFind || s.Control != 0 || s.Index != 0 {
 		t.Fatalf("after the 100%% reading = %+v", s)
 	}
+	if s := r.c.State(); len(s.Found) != 0 {
+		t.Fatalf("found %v before any control was", s.Found)
+	}
 	r.move(2, 9)
-	if s := r.c.State(); s.Stage != CalFind || s.Control != 1 {
+	if s := r.c.State(); s.Stage != CalFind || s.Control != 1 || !reflect.DeepEqual(s.Found, []int{0}) {
 		t.Fatalf("after the first knob = %+v, want the next one", s)
 	}
 	r.move(1, 1010)
@@ -121,6 +124,36 @@ func TestWizardWarnsOfTheWrongAndAnUnsweptControl(t *testing.T) {
 	r.move(1, 20)
 	if got := r.c.Result()[1]; !r.c.Done() || got.Input != 1 || got.Min != 20 || got.Max != 900 {
 		t.Errorf("second knob = %+v, want input 1 from 20 to 900", got)
+	}
+}
+
+// A knob is known before it reaches 0%. The rest of its turn is neither the wrong control nor a press.
+func TestWizardLetsATurnEnd(t *testing.T) {
+	r := newRun(t, diyBoard(2, 1), []int{0, 1, 2}, []int{20, 1000, 0})
+	r.c.Next()
+	r.move(0, 1020)
+	r.move(1, 10) // wired the other way round
+	r.c.Next()
+	r.move(0, 20)
+	if s := r.c.State(); s.Control != 1 || s.Warning != "" {
+		t.Fatalf("after the first knob's whole turn = %+v, want the second one and no warning", s)
+	}
+	r.move(1, 1000)
+	if s := r.c.State(); s.Stage != CalPress || s.Warning != "" {
+		t.Fatalf("after the second knob's whole turn = %+v, want the button and no warning", s)
+	}
+	r.move(0, 900)
+	if s := r.c.State(); s.Warning != CalWrong || s.Other != 0 {
+		t.Fatalf("turning the first knob again = %+v, want a warning naming it", s)
+	}
+	r.move(0, 20)
+	for range 3 {
+		r.move(2, 1023)
+		r.move(2, 0)
+	}
+	got := r.c.Result()
+	if !r.c.Done() || got[0].Input != 0 || got[1].Input != 1 || got[2].Input != 2 {
+		t.Errorf("found %+v, want inputs 0, 1 and 2", got)
 	}
 }
 

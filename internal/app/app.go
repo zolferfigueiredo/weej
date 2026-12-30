@@ -106,17 +106,19 @@ type App struct {
 	startIconMu sync.Mutex
 	startIcons  map[string]string
 
-	settingsWin        *web.Window
-	settingsPendingTab string
-
-	jobMenuWin      *web.Window
-	jobMenuShown    bool
-	jobMenuKnob     int
-	jobMenuAnchor   web.Rect
-	jobMenuHiddenAt time.Time
+	settingsWin *web.Window
+	// settingsPage is the page the window opens on, "" for the boards.
+	settingsPage string
+	// openingSettings is while the window is being made, which runs a message loop of its own.
+	openingSettings bool
+	// afterSettings runs once the window has closed: quitting, or restarting into an update.
+	afterSettings func()
+	// unsaved is while the settings file can't be written.
+	unsaved bool
 
 	updateWin   *web.Window
 	askWin      *web.Window // the question before an update or what's new after one
+	askContent  func() map[string]any
 	checking    bool
 	installing  bool
 	installStep updater.Step

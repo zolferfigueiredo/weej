@@ -1,5 +1,5 @@
-// Command mockglyphs writes the glyphs Settings shows, in white for dark and black for light as
-// the app draws them, for the browser preview in bridge.js, which has no Go to draw them:
+// Command mockglyphs writes the pictures the app draws for its window, for internal/ui/web/mock.js,
+// which stands in for Go in a plain browser: the app's icon, the glyphs and the light patterns.
 //
 //	go run ./tools/mockglyphs internal/ui/web/mockglyphs.json
 package main
@@ -9,10 +9,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
 	"image/color"
 	"image/png"
 	"os"
 
+	"github.com/zolferfigueiredo/weej/internal/core"
 	"github.com/zolferfigueiredo/weej/internal/draw"
 )
 
@@ -69,21 +71,27 @@ func main() {
 }
 
 func write(path string) error {
-	inks := map[string]color.Color{"dark": color.White, "light": color.Black}
-	out := map[string]map[string]string{}
-	for theme, ink := range inks {
-		out[theme] = map[string]string{}
-		for name, kind := range glyphs {
-			var buf bytes.Buffer
-			if err := png.Encode(&buf, draw.Glyph(kind, 32, ink)); err != nil {
-				return err
-			}
-			out[theme][name] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
-		}
+	signs := map[string]string{}
+	for name, kind := range glyphs {
+		signs[name] = dataURL(draw.Glyph(kind, 96, color.White))
 	}
-	data, err := json.MarshalIndent(out, "", "  ")
+	samples := map[string][]int{}
+	for _, p := range core.LightPatterns {
+		samples[p] = core.LightSample(p)
+	}
+	data, err := json.MarshalIndent(map[string]any{
+		"icon": dataURL(draw.AppIcon(224)), "glyphs": signs, "lightPatterns": core.LightPatterns, "lightSamples": samples,
+	}, "", "  ")
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(path, append(data, '\n'), 0o644)
+}
+
+func dataURL(img image.Image) string {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		panic(err) // a drawing in memory can't fail to encode
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }
