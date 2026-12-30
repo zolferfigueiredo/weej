@@ -95,8 +95,6 @@ func (d Device) WithFields(from Device, fields []string) Device {
 			d.Speed = from.Speed
 		case "lights":
 			d.Lights = from.Lights
-		case "view":
-			d.View = from.View
 		case "nextProfile":
 			d.Next = from.Next
 		case "previousProfile":

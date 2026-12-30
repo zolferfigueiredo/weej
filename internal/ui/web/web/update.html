@@ -7,20 +7,18 @@
     <title>WeeJ</title>
   </head>
   <body data-page="update">
-    <div id="root" class="center-page">
-      <div class="update-row">
-        <img class="app-icon" id="icon" alt="" width="64" height="64" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" />
-        <div class="update-main">
-          <h1 id="heading"></h1>
-          <p class="update-status" id="status"></p>
-          <div class="progress-bar indeterminate" id="bar"><span></span></div>
-          <div class="update-notes card" id="notes" hidden></div>
-          <div class="button-row update-buttons" id="buttons" hidden>
-            <button class="btn btn-primary" type="button" id="btn-update"></button>
-            <button class="btn" type="button" id="btn-later"></button>
-          </div>
-        </div>
-      </div>
+    <div id="root" class="update">
+      <header class="update-head">
+        <img id="icon" alt="" width="56" height="56" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" />
+        <h1 id="heading"></h1>
+        <p id="status"></p>
+      </header>
+      <div class="update-bar" id="bar" hidden><span></span></div>
+      <div class="update-notes" id="notes" hidden></div>
+      <footer class="update-foot" id="buttons" hidden>
+        <button class="btn" type="button" id="btn-update"></button>
+        <button class="btn" type="button" id="btn-later"></button>
+      </footer>
     </div>
     <script type="module" src="update.js"></script>
   </body>

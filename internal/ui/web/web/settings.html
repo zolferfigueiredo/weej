@@ -4,17 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="app.css" />
-    <title>WeeJ Settings</title>
+    <title>WeeJ</title>
   </head>
   <body data-page="settings">
-    <div id="root" class="app">
-      <h1 class="page-title" id="page-title"></h1>
-      <div class="tabs" role="tablist" id="tabs"></div>
-      <div id="panel"></div>
-      <div class="footer">
-        <button class="btn" type="button" id="btn-close"></button>
-        <button class="btn btn-primary" type="button" id="btn-save"></button>
-      </div>
+    <svg class="defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop class="c1" /><stop class="c2" offset="1" /></linearGradient></defs></svg>
+    <div id="root" class="desk">
+      <div class="slot" id="head" data-slot></div>
+      <div class="slot" id="side" data-slot></div>
+      <main class="main" id="main" data-slot></main>
+      <div class="slot" id="float" data-slot></div>
+      <div class="live" id="live" role="status"></div>
     </div>
     <script type="module" src="settings.js"></script>
   </body>

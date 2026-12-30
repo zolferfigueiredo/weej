@@ -26,13 +26,16 @@ func (app *App) setup(l *winui.Loop) {
 
 	webVersion, webOK := web.Available()
 	if !webOK {
-		app.log("WebView2 is not available; Settings and the other windows cannot open")
+		app.log("WebView2 is not available; no window can open")
 	} else {
 		app.log("WebView2 available: " + webVersion)
 	}
 
 	data, _ := os.ReadFile(sys.SettingsPath())
-	code := app.resolveStartupLanguage(data, webOK)
+	code, known := settingsFileLanguage(data)
+	if !known {
+		code = lang.Detect(sys.PreferredUILanguages())
+	}
 	settings := core.DecodeSettings(data, lang.T(code, "default_profile", nil))
 	if !lang.Valid(settings.Language) {
 		settings.Language = code
@@ -42,10 +45,7 @@ func (app *App) setup(l *winui.Loop) {
 	}
 	app.changes.Set(settings.ChangeLog)
 	settings = settings.ForVersion(core.AppVersion)
-	app.replaceSettings(settings)
-	if err := app.persistSettings(settings); err != nil {
-		app.log("Could not save settings: " + err.Error())
-	}
+	app.persistSettings(settings)
 
 	app.printStartupSummary()
 	app.note("WeeJ %s started", core.AppVersion)
@@ -66,7 +66,8 @@ func (app *App) setup(l *winui.Loop) {
 
 	l.OnMessage("OpenSettings", func() { app.openSettings("") })
 	l.OnMessage("Quit", app.quit)
-	l.OnEndSession(app.quit)
+	// Windows may end the process as soon as this returns, so it can't wait for a window to close.
+	l.OnEndSession(app.quitNow)
 	l.Hotkeys().OnHotkey(app.onHotkey)
 	app.registerHotkeys(settings)
 	app.syncRunners(settings.Devices)
@@ -75,9 +76,12 @@ func (app *App) setup(l *winui.Loop) {
 	}
 	app.keepAppVolumes(settings)
 	app.applyLights(settings.Devices)
-	// A first start has no boards yet, so Settings opens on setting them up.
-	if len(settings.Devices) == 0 && webOK {
-		l.Invoke(func() { app.openSettings("general") })
+	// The first start asks for the language, then how many boards there are, which is also what
+	// Settings opens on as long as there are none.
+	if !known {
+		l.Invoke(func() { app.openSettings("language") })
+	} else if len(settings.Devices) == 0 && webOK {
+		l.Invoke(func() { app.openSettings("") })
 	}
 
 	app.setupAutoUpdateChecks()
@@ -85,18 +89,6 @@ func (app *App) setup(l *winui.Loop) {
 	if app.testNotifications {
 		app.postTestNotification()
 	}
-}
-
-func (app *App) resolveStartupLanguage(data []byte, webOK bool) string {
-	if code, ok := settingsFileLanguage(data); ok {
-		return code
-	}
-	detected := lang.Detect(sys.PreferredUILanguages())
-	if webOK {
-		return app.showLanguagePrompt(detected)
-	}
-	app.log("Using the detected language " + detected + " (no WebView2 for the language prompt)")
-	return detected
 }
 
 func settingsFileLanguage(data []byte) (string, bool) {
@@ -151,6 +143,9 @@ func (app *App) printSetup(out func(string)) {
 
 func (app *App) shutdown() {
 	app.shutdownOnce.Do(func() {
+		if app.unsaved {
+			app.writeSettings()
+		}
 		if app.zoom != nil {
 			app.zoom.Off()
 		}

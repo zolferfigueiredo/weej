@@ -4,9 +4,11 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -27,40 +29,37 @@ const (
 	coffeeURL  = "https://buymeacoffee.com/zolfer"
 )
 
-func (app *App) openSettings(tab string) {
-	app.mu.Lock()
-	win := app.settingsWin
-	app.mu.Unlock()
-	if win != nil {
+// openSettings opens the window on a page: "" for the boards, "general", "about", or at the first
+// start "language". One already open comes to the front, on its own page when page is "". UI thread
+// only.
+func (app *App) openSettings(page string) {
+	if app.openingSettings {
+		return
+	}
+	if win := app.settingsWin; win != nil {
+		if win.Closing() {
+			if app.afterSettings == nil {
+				app.afterSettings = func() { app.openSettings(page) }
+			}
+			return
+		}
 		win.Focus()
-		if tab != "" {
-			win.Send(map[string]any{"type": "tab", "tab": tab})
+		if page != "" {
+			win.Send(map[string]any{"type": "page", "page": page})
 		}
 		return
 	}
-	if tab == "" {
-		tab = "general"
+	if _, ok := web.Available(); !ok {
+		app.loop.Alert(core.AppName, app.tr("webview_missing"))
+		return
 	}
-	app.mu.Lock()
-	app.settingsPendingTab = tab
-	app.mu.Unlock()
-
+	app.settingsPage = page
+	app.openingSettings = true
 	w, err := web.Open(app.loop.Invoke, "settings", web.Options{
-		Title: app.tr("settings"), Width: 1000, Height: 800, Resizable: true,
-		OnClose: func() {
-			app.mu.Lock()
-			app.settingsWin = nil
-			restart := app.restartPending
-			app.mu.Unlock()
-			// Closing mid-recording would otherwise leave the saved hotkeys switched off.
-			app.registerHotkeys(app.snapshotSettings())
-			// A calibration only shows in Settings; its ticker would run on with nothing to show.
-			app.endWizard(false)
-			if restart {
-				app.loop.Invoke(app.restartIntoUpdate)
-			}
-		},
+		Title: core.AppName, Width: 1280, Height: 832, Resizable: true,
+		OnClose: app.settingsClosed,
 	}, app.onSettingsMessage)
+	app.openingSettings = false
 	if err != nil {
 		app.log("Could not open Settings: " + err.Error())
 		return
@@ -70,10 +69,34 @@ func (app *App) openSettings(tab string) {
 	app.mu.Unlock()
 }
 
-func (app *App) closeSettings() {
-	if win := app.settingsWin; win != nil {
-		win.Close()
+func (app *App) settingsClosed() {
+	app.mu.Lock()
+	app.settingsWin = nil
+	restart := app.restartPending
+	app.mu.Unlock()
+	// Closing mid-recording would otherwise leave the saved hotkeys switched off.
+	app.registerHotkeys(app.snapshotSettings())
+	// A calibration only shows in Settings; its ticker would run on with nothing to show.
+	app.endWizard(false)
+	then := app.afterSettings
+	app.afterSettings = nil
+	if then == nil && restart {
+		then = app.restartIntoUpdate
 	}
+	if then != nil {
+		app.loop.Invoke(then)
+	}
+}
+
+// closeSettingsThen goes on once the window is gone, with every change made in it saved.
+func (app *App) closeSettingsThen(then func()) {
+	win := app.settingsWin
+	if win == nil {
+		then()
+		return
+	}
+	app.afterSettings = then
+	win.Close()
 }
 
 // messageProbe is what every page message has: its type, and the board it is about. setDevice
@@ -107,10 +130,11 @@ func (app *App) onSettingsMessage(data []byte) {
 	switch probe.Type {
 	case "ready":
 		app.sendSettingsInit()
-		app.loop.Invoke(app.prepareJobMenu)
-		app.refreshStartApps(app.sendButtonAppNames)
-	case "save":
-		app.handleSettingsSave(data)
+		app.refreshStartApps(app.sendButtonApps)
+	case "setApp":
+		app.handleSetApp(data)
+	case "restoreDevice":
+		app.handleRestoreDevice(data)
 	case "setDevice":
 		app.handleSetDevice(data)
 	case "addDevice":
@@ -129,8 +153,6 @@ func (app *App) onSettingsMessage(data []byte) {
 		}
 		_ = json.Unmarshal(data, &msg)
 		app.loop.Invoke(func() { app.wizardOp(msg.Op) })
-	case "openJobMenu":
-		app.loop.Invoke(func() { app.openJobMenu(data) })
 	case "openApps":
 		app.loop.Invoke(app.openAppPicker)
 	case "appChosen":
@@ -175,10 +197,10 @@ func (app *App) onSettingsMessage(data []byte) {
 		app.requestReconnect(probe.Device)
 	case "checkUpdates":
 		app.manualCheckUpdate()
+	case "installUpdate":
+		app.loop.Invoke(app.startUpdateNow)
 	case "openUrl":
 		app.handleSettingsOpenURL(data)
-	case "close":
-		app.closeSettings()
 	}
 }
 
@@ -205,33 +227,29 @@ func (app *App) sendSettingsInit() {
 		return
 	}
 	s := app.snapshotSettings()
-	app.mu.Lock()
-	tab := app.settingsPendingTab
-	app.mu.Unlock()
-	if tab == "" {
-		tab = "general"
-	}
 	values := map[string][]int{}
+	muted := map[string][]int{}
 	status := map[string]any{}
 	for _, d := range s.Devices {
 		status[d.ID] = app.statusPayload(d.ID)
 		if r := app.runnerFor(d.ID); r != nil {
 			values[d.ID] = r.live.frame()
+			muted[d.ID] = r.engine.Muted()
 		}
 	}
 
 	payload := app.baseInitFields()
-	payload["tab"] = tab
+	payload["page"] = app.settingsPage
 	payload["version"] = core.AppVersion
 	payload["updateBusy"] = app.updateBusy()
+	payload["update"] = app.updateFound()
 	payload["website"] = websiteURL
 	payload["madeBy"] = madeByURL
 	payload["deej"] = deejURL
 	payload["theej"] = theejURL
 	payload["coffee"] = coffeeURL
-	payload["icon"] = appIconDataURL(192) // About shows it at 96, so it stays sharp at 200% scaling
+	payload["icon"] = appIconDataURL(224) // About shows it at 112, so it stays sharp at 200% scaling
 	payload["languages"] = languagesPayload()
-	payload["language"] = s.Language
 	payload["login"] = sys.LoginEnabled(app.self)
 	payload["loginAvailable"] = sys.IsInstalledCopy(app.self)
 	payload["changeLog"] = app.changes.On()
@@ -240,18 +258,27 @@ func (app *App) sendSettingsInit() {
 	payload["settings"] = settingsJSON(s)
 	payload["catalog"] = app.buildCatalog(s.Devices)
 	payload["actionIcons"] = app.actionIcons()
-	payload["appNames"] = app.buttonAppNames(s.Devices)
+	payload["appNames"], payload["appPics"] = app.buttonApps(s.Devices)
 	payload["labels"] = app.shortcutLabels(s)
-	payload["nightLightExperimental"] = true
 	payload["status"] = status
 	payload["values"] = values
+	payload["muted"] = muted
+	payload["saveFailed"] = app.unsaved
 	payload["wizard"] = app.wizardPayload()
 	payload["forcedPort"] = app.forcedPort
 	payload["baudRates"] = core.BaudRates
-	payload["smcButtons"] = core.SMCButtonOrder()
 	payload["lightPatterns"] = core.LightPatterns
-	payload["ctrlName"] = app.ctrlLabelName()
+	payload["lightSamples"] = lightSamples()
 	win.Send(payload)
+}
+
+// lightSamples is a still picture of each light pattern, as the buttons it lights.
+func lightSamples() map[string][]int {
+	out := map[string][]int{}
+	for _, p := range core.LightPatterns {
+		out[p] = core.LightSample(p)
+	}
+	return out
 }
 
 // applySettings saves new settings and makes everything follow them: the boards that run, their
@@ -274,39 +301,44 @@ func (app *App) applySettings(next core.Settings) {
 			d.Name = app.tr("device.type." + string(d.Type))
 		}
 	}
-	if err := app.persistSettings(next); err != nil {
-		app.log("Could not save settings: " + err.Error())
-		return
-	}
+	app.persistSettings(next)
 	app.syncRunners(next.Devices)
 	app.applyLights(next.Devices)
 	app.registerHotkeys(next)
 	app.refreshTray()
-	app.note("Settings applied")
 }
 
 func (app *App) profileName() string { return app.tr("default_profile") }
 
-func (app *App) handleSettingsSave(data []byte) {
+// handleSetApp saves the app's own settings a message has.
+func (app *App) handleSetApp(data []byte) {
 	var msg struct {
-		Settings json.RawMessage `json:"settings"`
+		HideIcon       *bool `json:"hideTrayIcon"`
+		ShowProfiles   *bool `json:"showProfileList"`
+		UpdateEvery    *int  `json:"updateEvery"`
+		InstallUpdates *bool `json:"installUpdates"`
 	}
 	if err := json.Unmarshal(data, &msg); err != nil {
 		return
 	}
-	page := core.DecodeSettings(msg.Settings, app.profileName())
-	next := app.snapshotSettings()
-	next.Devices = page.Devices
-	next.HideIcon, next.ShowProfiles = page.HideIcon, page.ShowProfiles
-	next.UpdateEvery, next.InstallUpdates = page.UpdateEvery, page.InstallUpdates
-	app.applySettings(next)
-	if win := app.settingsWin; win != nil {
-		win.Send(map[string]any{"type": "saved", "settings": settingsJSON(app.snapshotSettings())})
+	s := app.snapshotSettings()
+	if msg.HideIcon != nil {
+		s.HideIcon = *msg.HideIcon
 	}
+	if msg.ShowProfiles != nil {
+		s.ShowProfiles = *msg.ShowProfiles
+	}
+	if msg.UpdateEvery != nil && slices.ContainsFunc(updateChoices, func(c updateChoice) bool { return c.seconds == *msg.UpdateEvery }) {
+		s.UpdateEvery = *msg.UpdateEvery
+	}
+	if msg.InstallUpdates != nil {
+		s.InstallUpdates = *msg.InstallUpdates
+	}
+	app.persistSettings(s)
+	app.refreshTray()
 }
 
-// handleSetDevice saves a few fields of one board at once, as the gear's dialog, the on and off
-// switch and the Draw or List choice do, leaving the rest of the page's edits for Apply.
+// handleSetDevice saves the fields of a board the page changed.
 func (app *App) handleSetDevice(data []byte) {
 	var msg struct {
 		Device json.RawMessage `json:"device"`
@@ -326,7 +358,25 @@ func (app *App) handleSetDevice(data []byte) {
 	}
 	next.Devices[i] = next.Devices[i].WithFields(d, msg.Fields)
 	app.applySettings(next)
-	app.sendDevice(app.snapshotSettings().Devices[i], msg.Fields)
+	app.note("%s: changed %s", next.Devices[i].Name, strings.Join(msg.Fields, ", "))
+}
+
+// handleRestoreDevice puts a removed board back where it was, as Undo asks.
+func (app *App) handleRestoreDevice(data []byte) {
+	var msg struct {
+		Device json.RawMessage `json:"device"`
+		At     int             `json:"at"`
+	}
+	if err := json.Unmarshal(data, &msg); err != nil {
+		return
+	}
+	d, ok := core.DecodeDevice(msg.Device, app.profileName())
+	next := app.snapshotSettings()
+	if !ok || deviceIndex(next, d.ID) >= 0 {
+		return
+	}
+	next.Devices = slices.Insert(next.Devices, min(max(msg.At, 0), len(next.Devices)), d)
+	app.applySettings(next)
 }
 
 // sendDevice tells Settings a board as saved. With fields, the page takes only those into its
@@ -415,13 +465,13 @@ func (app *App) handleSettingsPickApp(data []byte) {
 		return
 	}
 	if win := app.settingsWin; win != nil {
-		win.Send(map[string]any{"type": "buttonAppPicked", "button": *msg.Button, "mode": msg.Mode, "path": path, "exe": exe, "name": app.resolveApp(exe)})
+		win.Send(map[string]any{"type": "buttonAppPicked", "button": *msg.Button, "mode": msg.Mode, "path": path, "exe": exe, "name": app.resolveApp(exe), "icon": app.appIconDataURLFor(exe)})
 	}
 }
 
 // handleImportProfile reads a file Export wrote, or a deej config, as a new profile of a board.
-// Settings adds it to the board as an edit, which Apply saves, and names what was left out:
-// skipped as it is, and the dropped button actions by their buttons.
+// Settings adds it to the board, and names what was left out: skipped as it is, and the dropped
+// button actions by their buttons.
 func (app *App) handleImportProfile(id string) {
 	d, ok := app.device(id)
 	if !ok {
@@ -517,34 +567,30 @@ func (app *App) setLanguage(code string) {
 	}
 	s := app.snapshotSettings()
 	s.Language = code
-	if err := app.persistSettings(s); err != nil {
-		app.log("Could not save settings: " + err.Error())
-	}
+	app.persistSettings(s)
 
-	payload := map[string]any{"type": "strings", "lang": code, "strings": lang.Catalog(code)}
-	for _, win := range app.openWebWindows() {
-		win.Send(payload)
+	words := func(more map[string]any) map[string]any {
+		out := map[string]any{"type": "strings", "lang": code, "strings": lang.Catalog(code)}
+		maps.Copy(out, more)
+		return out
+	}
+	if win := app.settingsWin; win != nil {
+		win.Send(words(map[string]any{"catalog": app.buildCatalog(s.Devices), "labels": app.shortcutLabels(s)}))
+	}
+	if win := app.askWin; win != nil {
+		win.Send(words(app.askContent()))
+	}
+	if win := app.updateWin; win != nil {
+		win.Send(words(nil))
+		app.pushUpdateProgress()
 	}
 	app.refreshTray()
-	app.retitleWebWindows()
 }
 
 func (app *App) openWebWindows() []*web.Window {
 	app.mu.Lock()
 	defer app.mu.Unlock()
-	var out []*web.Window
-	for _, w := range []*web.Window{app.settingsWin, app.jobMenuWin, app.updateWin} {
-		if w != nil {
-			out = append(out, w)
-		}
-	}
-	return out
-}
-
-func (app *App) retitleWebWindows() {
-	if w := app.settingsWin; w != nil {
-		w.SetTitle(app.tr("settings"))
-	}
+	return slices.DeleteFunc([]*web.Window{app.settingsWin, app.updateWin, app.askWin}, func(w *web.Window) bool { return w == nil })
 }
 
 func (app *App) handleSettingsRecord() {

@@ -27,7 +27,7 @@ function el(tag, className, text) {
 // they were scrolled to while an update goes on.
 let shownNotes = "";
 function showNotes(notes) {
-  const key = JSON.stringify(notes || []);
+  const key = currentLang() + JSON.stringify(notes || []);
   if (key === shownNotes) return;
   shownNotes = key;
   notesEl.replaceChildren(
@@ -77,8 +77,9 @@ document.addEventListener("keydown", (e) => {
 });
 
 // WeeJ restarts into the new version on its own once it is installed, which closes this window.
+// Another language comes as strings, with what the window says in it.
 function onMessage(msg) {
-  if (msg.type === "init") {
+  if (msg.type === "init" || msg.type === "strings") {
     if (msg.icon) iconEl.src = msg.icon;
     if (msg.ask) ask(msg.ask);
     if (msg.updated) updated(msg.updated);

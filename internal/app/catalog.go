@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"image"
+	"image/color"
 	"image/png"
 	"slices"
 	"sort"
@@ -73,8 +74,7 @@ func assignedAnywhere(devices []core.Device, kind core.JobKind) bool {
 // actionIcons is each button action's icon, by the action, or by the prefix of one that takes a
 // setting (pickers.js actionIcon).
 func (app *App) actionIcons() map[string]string {
-	ink := app.glyphInk()
-	icon := func(kind draw.GlyphKind) string { return pngDataURL(draw.Glyph(kind, 32, ink)) }
+	icon := pageGlyph
 	return map[string]string{
 		string(core.ActionPlayPause):       icon(draw.GlyphPlayPause),
 		string(core.ActionPlay):            icon(draw.GlyphPlay),
@@ -123,8 +123,6 @@ func (app *App) actionIcons() map[string]string {
 
 func (app *App) buildCatalog(devices []core.Device) []catalogEntry {
 	tr := app.trFunc()
-	ink := app.glyphInk()
-	glyphIcon := func(kind draw.GlyphKind) string { return pngDataURL(draw.Glyph(kind, 32, ink)) }
 
 	var out []catalogEntry
 	add := func(job core.Job, glyph draw.GlyphKind) {
@@ -133,7 +131,7 @@ func (app *App) buildCatalog(devices []core.Device) []catalogEntry {
 			Job:     job,
 			Title:   job.Title(tr, app.appDisplayName),
 			Short:   job.ShortTitle(tr, app.appDisplayName),
-			Icon:    glyphIcon(glyph),
+			Icon:    pageGlyph(glyph),
 		})
 	}
 
@@ -309,6 +307,7 @@ func (app *App) resolveApp(exe string) string {
 	return name
 }
 
+// appIconDataURLFor is an app's own icon, or "" when it has none and the page shows a sign for it.
 func (app *App) appIconDataURLFor(exe string) string {
 	exe = strings.ToLower(exe)
 	app.appCacheMu.Lock()
@@ -320,7 +319,7 @@ func (app *App) appIconDataURLFor(exe string) string {
 
 	path := app.resolveAppPath(exe)
 	if path != "" {
-		if img := app.readIcon(path, 32); img != nil {
+		if img := app.readIcon(path, 48); img != nil {
 			url := pngDataURL(img)
 			app.appCacheMu.Lock()
 			app.appIcon[exe] = url
@@ -328,7 +327,7 @@ func (app *App) appIconDataURLFor(exe string) string {
 			return url
 		}
 	}
-	return pngDataURL(draw.Glyph(draw.GlyphApp, 32, app.glyphInk()))
+	return ""
 }
 
 func (app *App) forgetApp(exe string) {
@@ -381,6 +380,9 @@ func pngDataURL(img *image.NRGBA) string {
 	}
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }
+
+// pageGlyph is a sign for the pages, which take only its shape and colour it themselves.
+func pageGlyph(kind draw.GlyphKind) string { return pngDataURL(draw.Glyph(kind, 96, color.White)) }
 
 func appIconDataURL(px int) string { return pngDataURL(draw.AppIcon(px)) }
 

@@ -214,14 +214,15 @@ func (app *App) readIcon(path string, px int) *image.NRGBA {
 // isStoreApp tells by the ID, which for a Store app is its package's name, "!" and the app's own.
 func isStoreApp(e core.AppEntry) bool { return strings.Contains(e.ID, "!") }
 
-// buttonAppNames names the apps the buttons open and close, by what follows "open:" or "close:".
-func (app *App) buttonAppNames(devices []core.Device) map[string]string {
-	names := map[string]string{}
+// buttonApps is the names and icons of the apps the buttons open and close, by what follows "open:"
+// or "close:".
+func (app *App) buttonApps(devices []core.Device) (names, icons map[string]string) {
+	names, icons = map[string]string{}, map[string]string{}
 	for _, p := range allProfiles(devices) {
 		for _, actions := range p.Buttons {
 			for _, a := range actions {
 				if exe, ok := a.CloseApp(); ok {
-					names[exe] = app.resolveApp(exe)
+					names[exe], icons[exe] = app.resolveApp(exe), app.appIconDataURLFor(exe)
 				}
 				target, ok := a.OpenApp()
 				if !ok {
@@ -229,23 +230,39 @@ func (app *App) buttonAppNames(devices []core.Device) map[string]string {
 				}
 				if core.IsStartTarget(target) {
 					if e, ok := app.startApp(func(e core.AppEntry) bool { return e.Open == target }); ok {
-						names[target] = e.Name
+						names[target], icons[target] = e.Name, app.startIcon(e.ID)
 					}
 				} else if name := fileDescription(target); name != "" {
-					names[target] = name
+					names[target], icons[target] = name, app.appIconDataURLFor(core.ExeName(target))
 				}
 			}
 		}
 	}
-	return names
+	return names, icons
 }
 
-// sendButtonAppNames names them again once the Start menu's apps are read.
-func (app *App) sendButtonAppNames() {
+// startIcon is the icon the Start menu shows for one of its apps, read once.
+func (app *App) startIcon(id string) string {
+	app.startIconMu.Lock()
+	defer app.startIconMu.Unlock()
+	icon, ok := app.startIcons[id]
+	if !ok {
+		winui.OnShellThread(func() { icon = pngDataURL(winui.StartAppIcon(id, startIconPx)) })
+		app.startIcons[id] = icon
+	}
+	return icon
+}
+
+// sendButtonApps sends them again once the Start menu's apps are read.
+func (app *App) sendButtonApps() {
 	if win := app.settingsWin; win != nil {
-		win.Send(map[string]any{"type": "appNames", "names": app.buttonAppNames(app.snapshotSettings().Devices)})
+		names, icons := app.buttonApps(app.snapshotSettings().Devices)
+		win.Send(map[string]any{"type": "appNames", "names": names, "icons": icons})
 	}
 }
+
+// startIconPx is the largest the pages show an app's icon, at 200% scaling.
+const startIconPx = 48
 
 type appChoice struct {
 	ID   string `json:"id"`
@@ -310,19 +327,8 @@ func (app *App) rememberAppPath(exe, path string) {
 	app.appCacheMu.Unlock()
 }
 
-// openAppPicker hands Settings the apps to pick from: at once as last read, and again once read
-// anew. It runs on the main loop, since the job menu may be what asked and is in the way.
+// openAppPicker hands Settings the apps to pick from: at once as last read, and again once read anew.
 func (app *App) openAppPicker() {
-	app.mu.Lock()
-	menu, win, shown := app.jobMenuWin, app.settingsWin, app.jobMenuShown
-	app.mu.Unlock()
-	if win == nil {
-		return
-	}
-	if menu != nil && shown {
-		menu.Hide()
-		win.Focus()
-	}
 	app.appCacheMu.Lock()
 	have, stale := len(app.startApps) > 0, time.Since(app.startAt) > startAppsMaxAge
 	app.appCacheMu.Unlock()
@@ -390,7 +396,7 @@ func (app *App) sendAppIcons(choices []appChoice, inUse []string) {
 				for ids := range batches {
 					icons := map[string]string{}
 					for _, id := range ids {
-						if icon := pngDataURL(winui.StartAppIcon(id, 32)); icon != "" {
+						if icon := pngDataURL(winui.StartAppIcon(id, startIconPx)); icon != "" {
 							icons[id] = icon
 						}
 					}

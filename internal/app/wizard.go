@@ -123,7 +123,7 @@ func (app *App) wizardPayload() map[string]any {
 	return map[string]any{
 		"device": w.device, "control": s.Control, "kind": s.Kind, "stage": s.Stage, "count": s.Count,
 		"need": s.Need, "warning": s.Warning, "other": s.Other, "index": s.Index,
-		"total": s.Total, "done": done,
+		"total": s.Total, "done": done, "found": s.Found,
 	}
 }
 

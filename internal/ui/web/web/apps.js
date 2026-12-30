@@ -1,8 +1,7 @@
 // Choosing an app by name, for a button to open or close or for a knob's volume. Go sends the
 // apps ("apps"), then their icons as it reads them ("appIcons").
 import { send, t } from "./bridge.js";
-import { plain, wordsOf } from "./sections.js";
-import { S, esc, escAttr } from "./state.js";
+import { S, esc, escAttr, plain, wordsIn } from "./state.js";
 
 // target is what the app is for: { button, mode: "open" | "close" } or { knob, mode: "volume" }.
 export function openApps(d, target) {
@@ -28,7 +27,7 @@ export function appSections(apps, mode) {
 // How well an app matches what was typed, 0 the best, or -1 when it doesn't.
 function matchRank(app, typed, typedWords) {
   const name = plain(app.name);
-  const words = wordsOf(name);
+  const words = wordsIn(name);
   const joined = typedWords.join("");
   if (name.startsWith(typed)) return 0;
   if (typedWords.every((q) => words.some((w) => w.startsWith(q)))) return 1;
@@ -40,7 +39,7 @@ function matchRank(app, typed, typedWords) {
 // The apps matching what was typed, the best first and, among equals, those in use first.
 export function searchApps(list, query, inUse) {
   const typed = plain(query).trim();
-  const typedWords = wordsOf(typed);
+  const typedWords = wordsIn(typed);
   if (!typedWords.length) return list;
   return list
     .map((app) => ({ app, rank: matchRank(app, typed, typedWords), used: inUse.has(app.exe) ? 0 : 1 }))
@@ -51,7 +50,7 @@ export function searchApps(list, query, inUse) {
 
 // What the list shows now, as groups of a heading and its apps.
 function groups(dlg) {
-  if (!wordsOf(dlg.query).length) {
+  if (!wordsIn(dlg.query).length) {
     const { use, rest } = appSections(S.apps, dlg.mode);
     return [
       [t("apps.running"), use],

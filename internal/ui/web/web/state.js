@@ -1,44 +1,62 @@
-// What every part of Settings shares: the settings being edited, the boards' live state, and
-// small helpers. The settings are the file's own shape (core.EncodeSettings): devices, each with
-// its controls and profiles, and the app's own keys.
+// What every part of the window shares: the settings being edited, the boards' live state, what the
+// window shows, and small helpers. The settings are the file's own shape (core.EncodeSettings):
+// devices, each with its controls and profiles, and the app's own keys.
 import { t } from "./bridge.js";
 import { smcControlName } from "./device.js";
 
 export const S = {
   init: null,
   draft: null,
-  // saved is the settings as last saved, so Apply is on only when the draft differs.
-  saved: null,
+  // sent is the settings as Go was last told of them, so edits.js sends only what differs.
+  sent: null,
   labels: {},
-  tab: "general",
-  // board is the ID of the board the Boards tab shows; selected is each board's picked control.
+  // board is the ID of the open board; selected is each board's picked control.
   board: null,
   selected: {},
-  // Per board, whether the Draw view's controls are being moved.
-  arrange: {},
-  // Whether the Boards tab's toolbar menu is open.
-  menu: false,
   dialog: null,
-  // pickSearch is what is typed in the search above a control's list, of naming the control, so
-  // another control's list starts unsearched.
-  pickSearch: { of: "", query: "" },
-  // recording is { field, device, dialog }: dialog when the gear's dialog owns the shortcut.
+  // recording is { field, device, rejected } while a shortcut is being pressed.
   recording: null,
   status: {},
   live: {},
+  // Per board, the controls a button muted.
+  muted: {},
   ports: null,
   midiInputs: [],
   wizard: null,
-  importNote: "",
+  // note is { text, kind } with what an import or export had to say, until it is closed.
+  note: null,
+  saveFailed: false,
   // setup is { total, done } while boards are set up one after another, from the first start.
   setup: null,
-  // appNames names the apps buttons open and close, by what follows "open:" or "close:".
+  // The names and icons of the apps buttons open and close, by what follows "open:" or "close:".
   appNames: {},
+  appPics: {},
   // apps is { list, open, playing } once Go has sent the apps to choose from: open and playing are
   // the exes in use. appIcons is their icons, by id.
   apps: null,
   appIcons: {},
-  render: () => {},
+};
+
+// What the window shows, beside the settings themselves.
+export const V = {
+  // controls, lights or settings of the open board, general or about, and at the first start
+  // language, then count.
+  page: "controls",
+  // The first start: the window holds one question at a time and nothing else.
+  first: false,
+  wide: localStorage.getItem("side") !== "thin",
+  // The group of choices picked in the panel, and what is typed in its search.
+  group: "",
+  find: "",
+  arrange: false,
+  // The controls touched on the board a moment ago, as "board:control".
+  lit: new Set(),
+  // While a control is dragged: { from, to, src, isApp, name } for its jobs, to being the control
+  // they would go to, or { from, r, i, fresh } for its place in the drawing.
+  drag: null,
+  // Whether the card of the profile in use is open, and whether that profile was just added.
+  card: false,
+  cardNew: false,
 };
 
 export function clone(v) {
@@ -58,13 +76,6 @@ export function letterFor(i) {
   return String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26) + 1) : "");
 }
 
-export function clip(name, limit) {
-  if (!name) return name;
-  const chars = Array.from(name);
-  if (chars.length <= limit) return name;
-  return chars.slice(0, limit - 1).join("").trimEnd() + "…";
-}
-
 export function clampIndex(i, len) {
   if (len <= 0 || i < 0 || i >= len) return 0;
   return i;
@@ -78,10 +89,20 @@ export function deviceById(id, from = S.draft) {
   return devices(from).find((d) => d.id === id) || null;
 }
 
-// The board the Boards tab shows: the one picked, else the first connected one, else the first.
+// The open board: the one picked, else the first connected one, else the first.
 export function currentBoard() {
   const all = devices();
   return all.find((d) => d.id === S.board) || all.find((d) => statusOf(d.id).connected) || all[0] || null;
+}
+
+export function boardName(d) {
+  return d.name.trim() || t("device.type." + d.type);
+}
+
+// The open board's picked control, or null.
+export function pickedOf(d) {
+  const k = S.selected[d.id];
+  return k === undefined || (!isSMC(d) && k >= d.controls.length) ? null : k;
 }
 
 export function isSMC(d) {
@@ -94,7 +115,7 @@ export function activeProfile(d) {
 
 export function profileLabel(d, i) {
   const p = d.profiles[i];
-  return p && p.name ? p.name : t("profile_n", { n: String(i + 1) });
+  return p && p.name.trim() ? p.name : t("profile_n", { n: String(i + 1) });
 }
 
 // name, or when names has it already, the next number after it that is free: "Default 2".
@@ -104,6 +125,21 @@ export function freeName(names, name) {
   let n = Number(number) + 1;
   while (names.includes(`${base} ${n}`)) n++;
   return `${base} ${n}`;
+}
+
+// The rows a DIY or Other MIDI board is drawn in, every control in one of them.
+export function boardLayout(d) {
+  const n = d.controls.length;
+  const seen = new Set();
+  const rows = (d.layout || [])
+    .map((row) => row.filter((i) => i >= 0 && i < n && !seen.has(i) && seen.add(i)))
+    .filter((row) => row.length);
+  const missing = [...Array(n).keys()].filter((i) => !seen.has(i));
+  if (missing.length) {
+    if (!rows.length) rows.push([]);
+    rows[rows.length - 1].push(...missing);
+  }
+  return rows;
 }
 
 export function statusOf(id) {
@@ -177,6 +213,15 @@ export function shortcutLabel(s) {
   return S.labels[shortcutKeyJSON(s)] || s.key || "";
 }
 
+// Lower case, with no accents or signs such as ®.
+export function plain(s) {
+  return s.normalize("NFD").replace(/[\p{M}®™©]/gu, "").toLowerCase();
+}
+
+export function wordsIn(s) {
+  return s.match(/[\p{L}\p{N}]+/gu) || [];
+}
+
 // The other boards a shortcut also switches, by name.
 export function alsoUsedBy(s, deviceId) {
   if (!s) return [];
@@ -184,5 +229,5 @@ export function alsoUsedBy(s, deviceId) {
   return devices()
     .filter((d) => d.id !== deviceId && d.enabled)
     .filter((d) => same(d.nextProfile) || same(d.previousProfile) || d.profiles.some((p) => same(p.shortcut)))
-    .map((d) => d.name);
+    .map(boardName);
 }

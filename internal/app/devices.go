@@ -62,7 +62,9 @@ func (app *App) now() float64 { return time.Since(app.startTime).Seconds() }
 
 // device is the board with that ID as last saved.
 func (app *App) device(id string) (core.Device, bool) {
-	for _, d := range app.snapshotSettings().Devices {
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	for _, d := range app.settings.Devices {
 		if d.ID == id {
 			return d, true
 		}
@@ -239,6 +241,7 @@ func (app *App) onRunnerStatus(r *runner, id string, connected, busy bool, port 
 		r.mu.Lock()
 		r.buttons.Reset()
 		r.mu.Unlock()
+		app.pushMuted(r)
 	}
 	app.loop.Invoke(func() {
 		app.refreshTrayNow()
@@ -354,6 +357,7 @@ func (app *App) runButtonAction(action core.ButtonAction, r *runner, d core.Devi
 	if k, ok := action.MuteKnob(); ok && d.IsPot(k) && d.Controls[k].Input >= 0 {
 		muted := r.engine.ToggleMute(k, d.EngineSetup())
 		r.midiPort().SetLED(key, muted)
+		app.pushMuted(r)
 	}
 	if target, ok := action.OpenApp(); ok {
 		app.openApp(target)
@@ -463,9 +467,7 @@ func (app *App) setProfiles(targets []core.HotkeyTarget) {
 	if hud == nil {
 		return
 	}
-	if err := app.persistSettings(s); err != nil {
-		app.log("Could not save settings: " + err.Error())
-	}
+	app.persistSettings(s)
 	app.refreshTray()
 	app.showProfileHUD(*hud, len(s.Devices) > 1)
 }
@@ -483,12 +485,20 @@ func (app *App) leaveProfile(d core.Device) {
 	if r.engine.UnmuteAll(d.EngineSetup()) == 0 {
 		return
 	}
+	app.pushMuted(r)
 	for key, actions := range d.ActiveButtons() {
 		for _, a := range actions {
 			if _, ok := a.MuteKnob(); ok {
 				port.SetLED(key, false)
 			}
 		}
+	}
+}
+
+// pushMuted tells Settings which of a board's controls a button muted.
+func (app *App) pushMuted(r *runner) {
+	if win := app.settingsWin; win != nil {
+		win.Send(map[string]any{"type": "muted", "device": r.id, "controls": r.engine.Muted()})
 	}
 }
 
@@ -542,9 +552,7 @@ func (app *App) changeLights(id string, change func(string) string) {
 		if len(changed) == 0 {
 			return
 		}
-		if err := app.persistSettings(s); err != nil {
-			return
-		}
+		app.persistSettings(s)
 		app.applyLights(s.Devices)
 		if win := app.settingsWin; win != nil {
 			for _, i := range changed {
