@@ -2,6 +2,8 @@ package core
 
 import (
 	"bytes"
+	"encoding/json"
+	"os"
 	"reflect"
 	"slices"
 	"testing"
@@ -216,32 +218,70 @@ func TestRawAtIsNormalizeTheOtherWayRound(t *testing.T) {
 	}
 }
 
-func TestSettingsChecksBetasOnlyInABeta(t *testing.T) {
-	s := DecodeSettings([]byte(`{"version":2}`), "Default")
-	if !s.ChecksBetas("3.1.0-beta.1") {
-		t.Error("a beta doesn't look for betas, want it to until turned off")
-	}
-	if s.ChecksBetas("3.1.0") {
-		t.Error("a release looks for betas")
-	}
-	s.CheckBetas = false
+// saveAndOpen is s as the next start of version finds it.
+func saveAndOpen(t *testing.T, s Settings, version string) Settings {
+	t.Helper()
 	data, err := EncodeSettings(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := DecodeSettings(data, "Default"); s.ChecksBetas("3.1.0-beta.1") {
-		t.Error("checkBetas false read back as on")
+	return DecodeSettings(data, "Default").ForVersion(version)
+}
+
+func TestBetaSwitch(t *testing.T) {
+	const release, beta, final = "3.1.3", "4.0.0-beta.1", "4.0.0"
+
+	never := saveAndOpen(t, DefaultSettings().ForVersion(release), final)
+	if never.CheckBetas != nil || never.ChecksBetas() {
+		t.Error("someone who never ran a beta has the switch")
+	}
+
+	first := saveAndOpen(t, never, beta)
+	if first.CheckBetas == nil || !first.ChecksBetas() {
+		t.Error("the first beta didn't turn the switch on")
+	}
+
+	kept := saveAndOpen(t, first, final)
+	if kept.CheckBetas == nil || !kept.ChecksBetas() {
+		t.Error("a final version after a beta forgot the switch")
+	}
+
+	off := false
+	kept.CheckBetas = &off
+	for _, version := range []string{final, "4.1.0-beta.1", "4.1.0"} {
+		kept = saveAndOpen(t, kept, version)
+		if kept.CheckBetas == nil || kept.ChecksBetas() {
+			t.Errorf("%s: the switch is not off and visible any more", version)
+		}
 	}
 }
 
-// Back on a release the switch is forgotten, so the next beta starts with it on.
-func TestSettingsForRelease(t *testing.T) {
-	off := DefaultSettings()
-	off.CheckBetas = false
-	if got := off.ForVersion("3.1.0-beta.2"); got.CheckBetas {
-		t.Error("a beta turned the switch back on")
+// 3.1.3 and older wrote checkBetas true in every file, so only false says a beta ran.
+func TestBetaSwitchFromOlderFiles(t *testing.T) {
+	if s := DecodeSettings([]byte(`{"version":2,"checkBetas":true}`), "Default").ForVersion("4.0.0"); s.CheckBetas != nil {
+		t.Error("a 3.1.3 file brought the switch to someone who never ran a beta")
 	}
-	if got := off.ForVersion("3.1.0"); !got.CheckBetas {
-		t.Error("a release kept the switch off")
+	if s := DecodeSettings([]byte(`{"version":2,"checkBetas":false}`), "Default").ForVersion("4.0.0-beta.1"); s.CheckBetas == nil || s.ChecksBetas() {
+		t.Error("a switch turned off in an older beta is on again")
+	}
+}
+
+// A file 3.1.3 wrote comes back with everything it held, and nothing 3.1.3 couldn't read.
+func TestSettingsOf313AreKept(t *testing.T) {
+	old, err := os.ReadFile("testdata/settings-3.1.3.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := EncodeSettings(DecodeSettings(old, "Default").ForVersion("4.0.0-beta.1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before, after map[string]any
+	if json.Unmarshal(old, &before) != nil || json.Unmarshal(data, &after) != nil {
+		t.Fatal("not JSON")
+	}
+	delete(after, "savedBy")
+	if !reflect.DeepEqual(before, after) {
+		t.Errorf("the file changed:\n before %v\n after  %v", before, after)
 	}
 }

@@ -26,8 +26,9 @@ type Settings struct {
 	TrayTipShown     bool
 	// ChangeLog is the Change log switch, which stays as set across restarts.
 	ChangeLog bool
-	// CheckBetas is About's Check for beta releases, which only a beta shows.
-	CheckBetas bool
+	// CheckBetas is About's Check for beta releases: nil until a beta has run on this PC, and then
+	// kept as set, in releases too.
+	CheckBetas *bool
 }
 
 // settingsVersion marks the file as one of boards; a file without it is from before boards and
@@ -35,22 +36,27 @@ type Settings struct {
 const settingsVersion = 2
 
 func DefaultSettings() Settings {
-	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true, CheckBetas: true}
+	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true}
 }
 
-// ChecksBetas is whether version looks for newer betas too. A release never does.
-func (s Settings) ChecksBetas(version string) bool { return IsBeta(version) && s.CheckBetas }
+// ChecksBetas is whether to look for newer betas too.
+func (s Settings) ChecksBetas() bool { return s.CheckBetas != nil && *s.CheckBetas }
 
-// ForVersion is the settings as version starts with them: a release forgets About's beta switch, so
-// the next beta starts with it on.
+// ForVersion is the settings as version starts with them: the first beta turns the beta switch on,
+// and nothing takes it away again.
 func (s Settings) ForVersion(version string) Settings {
-	s.CheckBetas = s.CheckBetas || !IsBeta(version)
+	if s.CheckBetas == nil && IsBeta(version) {
+		on := true
+		s.CheckBetas = &on
+	}
 	return s
 }
 
 // The on-disk shape, key order fixed so EncodeSettings is deterministic.
 type settingsJSON struct {
-	Version          int          `json:"version"`
+	Version int `json:"version"`
+	// SavedBy tells a file's checkBetas apart from the one 3.1.3 and older write in every file.
+	SavedBy          string       `json:"savedBy"`
 	Devices          []deviceJSON `json:"devices"`
 	Added            int          `json:"added"`
 	HideTrayIcon     bool         `json:"hideTrayIcon"`
@@ -66,7 +72,7 @@ type settingsJSON struct {
 	UpdatedFrom      string       `json:"updatedFrom"`
 	TrayTipShown     bool         `json:"trayTipShown"`
 	ChangeLog        bool         `json:"changeLog"`
-	CheckBetas       bool         `json:"checkBetas"`
+	CheckBetas       *bool        `json:"checkBetas,omitempty"`
 }
 
 type deviceJSON struct {
@@ -105,6 +111,7 @@ type profileJSON struct {
 func EncodeSettings(s Settings) ([]byte, error) {
 	out := settingsJSON{
 		Version:          settingsVersion,
+		SavedBy:          AppVersion,
 		Devices:          make([]deviceJSON, len(s.Devices)),
 		Added:            s.Added,
 		HideTrayIcon:     s.HideIcon,
@@ -243,8 +250,9 @@ func DecodeSettings(data []byte, profileName string) Settings {
 	if v, ok := take[bool](raw, "changeLog"); ok {
 		s.ChangeLog = v
 	}
-	if v, ok := take[bool](raw, "checkBetas"); ok {
-		s.CheckBetas = v
+	// Before savedBy every file said true, beta or not; false was someone's choice in a beta.
+	if v, ok := take[bool](raw, "checkBetas"); ok && (raw["savedBy"] != nil || !v) {
+		s.CheckBetas = &v
 	}
 	return s
 }

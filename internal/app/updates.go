@@ -19,13 +19,13 @@ func (app *App) setupAutoUpdateChecks() {
 }
 
 func (app *App) fetchRelease(ctx context.Context) (updater.Release, error) {
-	return updater.Check(ctx, app.updateSite(), app.snapshotSettings().ChecksBetas(core.AppVersion))
+	return updater.Check(ctx, app.updateSite(), app.snapshotSettings().ChecksBetas())
 }
 
 // setCheckBetas takes effect at once. A beta found while it was on isn't offered once it is off.
 func (app *App) setCheckBetas(on bool) {
 	s := app.snapshotSettings()
-	s.CheckBetas, s.AvailableVersion = on, ""
+	s.CheckBetas, s.AvailableVersion = &on, ""
 	if err := app.persistSettings(s); err != nil {
 		app.log("Could not save settings: " + err.Error())
 	}
