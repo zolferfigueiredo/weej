@@ -190,6 +190,19 @@ func (c *Calibration) Feed(raw []int) {
 			c.base[i] = v
 		}
 	}
+	// A knob already found is still on its way to 0%, and only a move away from there counts as
+	// turning it.
+	for _, k := range c.order[:c.pos] {
+		ctl := c.controls[k]
+		if ctl.Kind == KindButton || ctl.Input < 0 || ctl.Input >= len(raw) || raw[ctl.Input] < 0 {
+			continue
+		}
+		if ctl.Reverse {
+			c.base[ctl.Input] = max(c.base[ctl.Input], raw[ctl.Input])
+		} else {
+			c.base[ctl.Input] = min(c.base[ctl.Input], raw[ctl.Input])
+		}
+	}
 	defer func() { copy(c.last, raw) }()
 	k := c.current()
 	if k < 0 || c.stage != "" {
