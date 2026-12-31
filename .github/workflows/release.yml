@@ -86,8 +86,11 @@ jobs:
       - name: Build
         run: |
           mkdir -p dist/x64 dist/x86
-          CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/x64/WeeJ.exe .
-          CGO_ENABLED=0 GOARCH=386 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/x86/WeeJ.exe .
+          # Only a released copy counts itself: any other build has no address to send to.
+          FLAGS="-s -w -H windowsgui -X github.com/zolferfigueiredo/weej/internal/core.StatsURL=https://stats.zolfer.com/"
+          CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -ldflags "$FLAGS" -o dist/x64/WeeJ.exe .
+          CGO_ENABLED=0 GOARCH=386 go build -trimpath -ldflags "$FLAGS" -o dist/x86/WeeJ.exe .
+          for exe in dist/x64/WeeJ.exe dist/x86/WeeJ.exe; do grep -q https://stats.zolfer.com/ "$exe"; done
 
       - name: Zip
         shell: pwsh

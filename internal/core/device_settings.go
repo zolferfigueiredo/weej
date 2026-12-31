@@ -29,6 +29,12 @@ type Settings struct {
 	// CheckBetas is About's Check for beta releases: nil until a beta has run on this PC, and then
 	// kept as set, in releases too.
 	CheckBetas *bool
+	// UsageData is Send usage data. The rest is what stats.zolfer.com was last told: this copy's
+	// random ID, the version and the week.
+	UsageData    bool
+	UsageID      string
+	UsageVersion string
+	UsageWeek    time.Time
 }
 
 // settingsVersion marks the file as one of boards; a file without it is from before boards and
@@ -36,7 +42,7 @@ type Settings struct {
 const settingsVersion = 2
 
 func DefaultSettings() Settings {
-	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true}
+	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true, UsageData: true}
 }
 
 // ChecksBetas is whether to look for newer betas too.
@@ -73,6 +79,10 @@ type settingsJSON struct {
 	TrayTipShown     bool         `json:"trayTipShown"`
 	ChangeLog        bool         `json:"changeLog"`
 	CheckBetas       *bool        `json:"checkBetas,omitempty"`
+	UsageData        bool         `json:"usageData"`
+	UsageID          string       `json:"usageID,omitempty"`
+	UsageVersion     string       `json:"usageVersion,omitempty"`
+	UsageWeek        time.Time    `json:"usageWeek,omitzero"`
 }
 
 type deviceJSON struct {
@@ -129,6 +139,10 @@ func EncodeSettings(s Settings) ([]byte, error) {
 		TrayTipShown:     s.TrayTipShown,
 		ChangeLog:        s.ChangeLog,
 		CheckBetas:       s.CheckBetas,
+		UsageData:        s.UsageData,
+		UsageID:          s.UsageID,
+		UsageVersion:     s.UsageVersion,
+		UsageWeek:        s.UsageWeek,
 	}
 	for i, d := range s.Devices {
 		out.Devices[i] = encodeDevice(d)
@@ -257,6 +271,18 @@ func DecodeSettings(data []byte, profileName string) Settings {
 	// Before savedBy every file said true, beta or not; false was someone's choice in a beta.
 	if v, ok := take[bool](raw, "checkBetas"); ok && (raw["savedBy"] != nil || !v) {
 		s.CheckBetas = &v
+	}
+	if v, ok := take[bool](raw, "usageData"); ok {
+		s.UsageData = v
+	}
+	if v, ok := take[string](raw, "usageID"); ok {
+		s.UsageID = v
+	}
+	if v, ok := take[string](raw, "usageVersion"); ok {
+		s.UsageVersion = v
+	}
+	if v, ok := take[time.Time](raw, "usageWeek"); ok {
+		s.UsageWeek = v
 	}
 	return s
 }
