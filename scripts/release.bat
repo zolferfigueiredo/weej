@@ -1,7 +1,7 @@
 @echo off
-rem Set AppVersion in internal\core\version.go and write its notes in release-notes first. Tags the current commit and pushes it;
-rem .github\workflows\release.yml builds the exe, zip and installer and publishes the GitHub release.
-rem Merging a new AppVersion to main already releases it, so this is for releasing by hand.
+rem Merging a new AppVersion to main already releases it, so this is for after a release that failed: it starts
+rem .github\workflows\release.yml on main, which builds the exe, zip and installer and publishes the GitHub release.
+rem Needs gh, signed in.
 setlocal EnableDelayedExpansion
 cd /d "%~dp0.."
 
@@ -60,14 +60,12 @@ echo %TAG% already exists. Raise AppVersion in internal\core\version.go first.
 exit /b 1
 :tag_ok
 
-git tag -a "%TAG%" -m "WeeJ %VERSION%"
-if errorlevel 1 exit /b 1
-git push origin "%TAG%"
+gh workflow run release.yml --repo zolferfigueiredo/weej --ref main
 if errorlevel 1 exit /b 1
 
 set "RELURL=https://github.com/zolferfigueiredo/weej/releases/download/%TAG%/WeeJ-%VERSION%-x64-setup.exe"
 
-echo Pushed %TAG%. GitHub Actions builds and publishes the release:
+echo GitHub Actions builds and publishes %TAG%:
 echo https://github.com/zolferfigueiredo/weej/actions
 echo The installers, once they're published:
 echo %RELURL%
