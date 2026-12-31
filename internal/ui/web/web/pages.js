@@ -110,9 +110,9 @@ export function boardPage(d) {
   // Only for the kinds the board has, the note under the first.
   const curves = [["fader", "list.faders", d.faderCurve], ["knob", "knobs", d.knobCurve]]
     .filter(([kind]) => d.controls.some((c) => c.kind === kind))
-    .map(([kind, key, curve], i) => row(t(key), select(`board-${kind}-curve`, ["linear", "logarithmic"].map((v) => [v, t(`curve.${v}`)]), curve, `${t("curve")}: ${t(key)}`, 200), i ? "" : t("curve_note")));
+    .map(([kind, key, curve]) => row(t(key), select(`board-${kind}-curve`, ["linear", "logarithmic"].map((v) => [v, t(`curve.${v}`)]), curve, `${t("curve")}: ${t(key)}`, 200)));
   return `<div class="page two"><div>${group(t("board"), board)}${group(t("connection"), link)}</div>
-    <div>${group(smc ? t("lights") : t("page.controls"), controls)}${curves.length ? group(t("curve"), curves) : ""}${group(t("switch_profile"), [step("next_profile", "next", d.nextProfile), step("previous_profile", "previous", d.previousProfile)])}${group(t("remove_board"), [row(t("device.remove_info"), btn(`${t("device.remove")}…`, { cls: "danger", action: "remove-board" }))])}</div></div>`;
+    <div>${group(smc ? t("lights") : t("page.controls"), controls)}${curves.length ? group(t("curve"), curves, t("curve_note")) : ""}${group(t("switch_profile"), [step("next_profile", "next", d.nextProfile), step("previous_profile", "previous", d.previousProfile)])}${group(t("remove_board"), [row(t("device.remove_info"), btn(`${t("device.remove")}…`, { cls: "danger", action: "remove-board" }))])}</div></div>`;
 }
 
 // --- General and About ---------------------------------------------------------------------------
@@ -202,8 +202,11 @@ export function wizardPanel(d) {
   let next = "";
   if (w.done) next = op(t("wizard.finish"), "finish", "accent");
   else if (reading) next = op(t("wizard.next"), "next", "accent", !statusOf(d.id).connected);
+  let start = "";
+  if (w.skipAll) start = btn(t("wizard.skip_all"), { tip: t("wizard.skip_all_tip"), action: "wizard-op", op: "skipAll" });
+  else if (!w.starting && !w.done && w.stage !== "zero") start = op(t("wizard.redo"), "redo");
   return `<section class="panel wizard"><div class="bars">${bars}</div><h2>${esc(title)}</h2>${warn ? `<p class="wizard-warn">${icon("warn", 20)}<span>${esc(warn)}</span></p>` : `<p>${esc(note)}</p>`}${count ? `<p class="wizard-count">${count}</p>` : ""}
-    <footer>${w.starting || w.done || w.stage === "zero" ? "" : op(t("wizard.redo"), "redo")}${finding ? op(t("wizard.skip"), "skip") : ""}<span class="grow"></span>${next}${op(t("cancel"), "cancel")}</footer></section>`;
+    <footer>${start}${finding ? op(t("wizard.skip"), "skip") : ""}<span class="grow"></span>${next}${op(t("cancel"), "cancel")}</footer></section>`;
 }
 
 // --- Arranging the drawing -----------------------------------------------------------------------

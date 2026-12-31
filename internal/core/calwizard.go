@@ -1,5 +1,7 @@
 package core
 
+import "slices"
+
 // Calibration finds a board's controls. Every knob and fader is read once at 0% and once at
 // 100%, each confirmed with Next, which gives each input its ends and its direction; then each
 // is told apart by turning it back to 0%. A button is pressed three times.
@@ -58,6 +60,8 @@ type CalState struct {
 	Total   int
 	// Found is the controls this run is done with that have an input.
 	Found []int
+	// CanSkipAll is whether the whole calibration can be skipped now.
+	CanSkipAll bool
 }
 
 const (
@@ -174,6 +178,36 @@ func (c *Calibration) Skip() {
 		c.controls[k] = c.original[k]
 		c.next()
 	}
+}
+
+// canSkipAll is so until the first reading or press, while a control has never been found. A MIDI
+// board's inputs follow no order to go by.
+func (c *Calibration) canSkipAll() bool {
+	return !c.midi && c.pos == 0 && c.count == 0 && c.stage != CalFull && c.full == nil &&
+		slices.ContainsFunc(c.original, func(ctl Control) bool { return ctl.Input < 0 })
+}
+
+// SkipAll ends the calibration with every control as it was, and each one never found on the next
+// free column: a deej sketch sends its controls in order. It says whether it did.
+func (c *Calibration) SkipAll() bool {
+	if !c.canSkipAll() {
+		return false
+	}
+	c.controls = append([]Control(nil), c.original...)
+	col := 0
+	for k := range c.controls {
+		if c.controls[k].Input >= 0 {
+			continue
+		}
+		for slices.ContainsFunc(c.original, func(ctl Control) bool { return ctl.Input == col }) {
+			col++
+		}
+		c.controls[k].Input = col
+		col++
+	}
+	c.stage, c.pos = "", len(c.order)
+	c.begin()
+	return true
 }
 
 // Redo starts again from the 0% reading.
@@ -309,7 +343,7 @@ func (c *Calibration) press(input int) {
 
 func (c *Calibration) State() CalState {
 	k := c.current()
-	s := CalState{Control: k, Stage: CalDone, Index: c.pos, Total: len(c.order), Warning: c.warning, Other: c.other}
+	s := CalState{Control: k, Stage: CalDone, Index: c.pos, Total: len(c.order), Warning: c.warning, Other: c.other, CanSkipAll: c.canSkipAll()}
 	for _, i := range c.order[:c.pos] {
 		if c.controls[i].Input >= 0 {
 			s.Found = append(s.Found, i)

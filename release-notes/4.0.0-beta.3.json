@@ -1,0 +1,52 @@
+{
+  "version": "4.0.0-beta.3",
+  "date": "2026-12-31",
+  "de": [
+    "Du kannst die Kalibrierung eines DIY-Boards überspringen. WeeJ übernimmt die Bedienelemente dann in der Reihenfolge, in der das Board sie sendet, und kalibrieren kannst du jederzeit später in den Board-Einstellungen.",
+    "Exportieren und Importieren nehmen jetzt auch die Einstellungen des Boards mit: Geschwindigkeit, Lautstärkeverlauf, Tastenbeleuchtung und die Kurzbefehle für das nächste und vorherige Profil."
+  ],
+  "en": [
+    "You can skip calibrating a DIY board. WeeJ then takes its controls in the order the board sends them, and you can still calibrate later in the board’s settings.",
+    "Export and Import now carry the board’s settings too: speed, volume response, button lights, and the shortcuts for the next and previous profile."
+  ],
+  "es": [
+    "Puedes omitir la calibración de una placa DIY. WeeJ toma entonces los controles en el orden en que la placa los envía, y puedes calibrar más tarde en los ajustes de la placa.",
+    "Exportar e Importar ahora incluyen también los ajustes de la placa: velocidad, respuesta del volumen, luces de los botones y los atajos para el perfil siguiente y el anterior."
+  ],
+  "fr": [
+    "Vous pouvez ignorer le calibrage d’un boîtier DIY. WeeJ prend alors ses commandes dans l’ordre où il les envoie, et vous pourrez calibrer plus tard dans les réglages du boîtier.",
+    "Exporter et Importer emportent maintenant aussi les réglages du boîtier : vitesse, réponse du volume, éclairage des boutons et raccourcis pour le profil suivant et le précédent."
+  ],
+  "it": [
+    "Puoi saltare la calibrazione di una scheda DIY. WeeJ prende allora i comandi nell’ordine in cui la scheda li invia, e puoi calibrare più tardi nelle impostazioni della scheda.",
+    "Esporta e Importa ora portano con sé anche le impostazioni della scheda: velocità, risposta del volume, luci dei pulsanti e le scorciatoie per il profilo successivo e precedente."
+  ],
+  "ja": [
+    "DIY ボードのキャリブレーションをスキップできるようになりました。WeeJ はボードが送る順番どおりに操作部を割り当てます。キャリブレーションはあとからボードの設定で行えます。",
+    "エクスポートとインポートで、ボードの設定も引き継がれるようになりました。速度、音量カーブ、ボタンのライト、次と前のプロファイルのショートカットが対象です。"
+  ],
+  "ko": [
+    "DIY 보드의 보정을 건너뛸 수 있습니다. 그러면 WeeJ가 보드가 보내는 순서대로 조작부를 지정하며, 나중에 보드 설정에서 보정할 수 있습니다.",
+    "이제 내보내기와 가져오기에 보드 설정도 포함됩니다. 속도, 볼륨 곡선, 버튼 조명, 다음 및 이전 프로필 단축키가 함께 옮겨집니다."
+  ],
+  "pl": [
+    "Możesz pominąć kalibrację płytki DIY. WeeJ przyjmuje wtedy elementy w kolejności, w jakiej wysyła je płytka, a skalibrować możesz później w ustawieniach płytki.",
+    "Eksport i import obejmują teraz także ustawienia płytki: szybkość, krzywą głośności, podświetlenie przycisków oraz skróty do następnego i poprzedniego profilu."
+  ],
+  "pt": [
+    "Você pode pular a calibração de uma placa DIY. O WeeJ usa então os controles na ordem em que a placa os envia, e você pode calibrar depois nas configurações da placa.",
+    "Exportar e Importar agora levam também as configurações da placa: velocidade, resposta do volume, luzes dos botões e os atalhos para o próximo perfil e o anterior."
+  ],
+  "ru": [
+    "Калибровку платы DIY можно пропустить. Тогда WeeJ берёт элементы в том порядке, в каком их отправляет плата, а откалибровать можно позже в настройках платы.",
+    "Экспорт и импорт теперь переносят и настройки платы: скорость, кривую громкости, подсветку кнопок и сочетания клавиш для следующего и предыдущего профиля."
+  ],
+  "uk": [
+    "Калібрування плати DIY можна пропустити. Тоді WeeJ бере елементи в тому порядку, у якому їх надсилає плата, а відкалібрувати можна пізніше в налаштуваннях плати.",
+    "Експорт та імпорт тепер переносять і налаштування плати: швидкість, криву гучності, підсвічування кнопок і сполучення клавіш для наступного та попереднього профілю."
+  ],
+  "zh": [
+    "现在可以跳过 DIY 设备板的校准。WeeJ 会按设备板发送的顺序使用控件，之后仍可在设备板设置中校准。",
+    "导出和导入现在也包含设备板的设置：速度、音量曲线、按钮灯光，以及切换到下一个和上一个配置方案的快捷键。"
+  ]
+}

@@ -6,8 +6,8 @@ import { S, esc, escAttr } from "./state.js";
 
 const attrs = (data) => Object.entries(data).map(([k, v]) => ` data-${k}="${escAttr(v)}"`).join("");
 
-export const btn = (text, { cls = "", lead = "", off = false, ...data } = {}) =>
-  `<button type="button" class="btn ${cls}"${attrs(data)}${off ? " disabled" : ""}>${lead ? icon(lead) : ""}<span>${esc(text)}</span></button>`;
+export const btn = (text, { cls = "", lead = "", off = false, tip = "", ...data } = {}) =>
+  `<button type="button" class="btn ${cls}"${attrs(data)}${tip ? ` title="${escAttr(tip)}"` : ""}${off ? " disabled" : ""}>${lead ? icon(lead) : ""}<span>${esc(text)}</span></button>`;
 
 export const iconBtn = (name, text, { cls = "", off = false, px = 16, id = "", ...data } = {}) =>
   `<button type="button" class="icon-btn ${cls}"${id ? ` id="${id}"` : ""}${attrs(data)} aria-label="${escAttr(text)}" title="${escAttr(text)}"${off ? " disabled" : ""}>${icon(name, px)}</button>`;
@@ -39,7 +39,8 @@ export function recorderNote(name, device) {
 export const row = (title, control = "", note = "", warn = false) =>
   `<div class="row"><div class="row-words"><div class="row-title">${esc(title)}</div>${note ? `<div class="note${warn ? " warn-text" : ""}">${esc(note)}</div>` : ""}</div><div class="row-set">${control}</div></div>`;
 
-export const group = (title, rows) => `<section class="group"><h2>${esc(title)}</h2><div class="card">${rows.join("")}</div></section>`;
+// The note is about every row. One about a single row goes in it.
+export const group = (title, rows, note = "") => `<section class="group"><h2>${esc(title)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ""}<div class="card">${rows.join("")}</div></section>`;
 
 // Where Tab stops in a set the arrow keys walk: on what is picked, else on the first.
 export const stop = (list, isOn) => {

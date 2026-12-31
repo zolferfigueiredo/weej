@@ -249,3 +249,29 @@ func TestHotkeyBindingsShareOneCombination(t *testing.T) {
 		t.Errorf("bindings = %+v, want %+v", got, want)
 	}
 }
+
+func TestWizardSkipAllTakesTheControlsInOrder(t *testing.T) {
+	d := diyBoard(3, 1)
+	d.Controls[1].Input = 0
+	r := newRun(t, d, []int{0, 2, 3}, []int{5, 5, 5, 5})
+	if !r.c.State().CanSkipAll || !r.c.SkipAll() || !r.c.Done() {
+		t.Fatalf("skipping it all = %+v", r.c.State())
+	}
+	want := append([]Control(nil), d.Controls...)
+	want[0].Input, want[2].Input, want[3].Input = 1, 2, 3
+	if got := r.c.Result(); !reflect.DeepEqual(got, want) {
+		t.Errorf("controls = %+v, want each one never found on the next free column", got)
+	}
+
+	// Only at the start, while something is still to find, and not on a MIDI board.
+	r = newRun(t, d, []int{0}, []int{5, 5})
+	r.c.Next()
+	found, midi := diyBoard(1, 0), NewDevice("d2", "Pads", DeviceMIDI, 1, 0, 0, "Default")
+	found.Controls[0].Input = 0
+	for name, c := range map[string]*Calibration{"after a reading": r.c, "with all found": NewCalibration(found, []int{0}), "on a MIDI board": NewCalibration(midi, []int{0})} {
+		before := c.State()
+		if before.CanSkipAll || c.SkipAll() || !reflect.DeepEqual(c.State(), before) {
+			t.Errorf("%s it could be skipped", name)
+		}
+	}
+}

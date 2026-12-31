@@ -21,18 +21,80 @@ type profileFileJSON struct {
 	Type     string      `json:"type"`
 	Platform string      `json:"platform"`
 	Profile  profileJSON `json:"profile"`
+	// Board is spelled as TheeJ spells it too.
+	Board BoardSettings `json:"board"`
 }
 
-// EncodeProfileFile is a profile of a board of type t as Export saves it. Its shortcut stays
+// BoardSettings are the settings of its board a profile's file holds, in the names Settings has
+// for them. The board's name, device, baud rate and calibration stay behind: they are about the
+// one it was set on. What is empty isn't in the file.
+type BoardSettings struct {
+	Speed           Speed     `json:"speed,omitempty"`
+	FaderCurve      Curve     `json:"faderCurve,omitempty"`
+	KnobCurve       Curve     `json:"knobCurve,omitempty"`
+	Lights          *string   `json:"lights,omitempty"`
+	NextProfile     *Shortcut `json:"nextProfile,omitempty"`
+	PreviousProfile *Shortcut `json:"previousProfile,omitempty"`
+}
+
+// DecodeBoardSettings are the settings for board d in a file Export wrote on a board of the same
+// type. A value this version doesn't know is left out, as are shortcuts from another system. So are
+// both shortcuts when one is in use on the board already, which clash says.
+func DecodeBoardSettings(data []byte, d Device) (b BoardSettings, clash bool) {
+	var f struct {
+		Kind     string                     `json:"kind"`
+		Type     string                     `json:"type"`
+		Platform string                     `json:"platform"`
+		Board    map[string]json.RawMessage `json:"board"`
+	}
+	if json.Unmarshal(data, &f) != nil || f.Kind != profileFileKind || f.Type != string(d.Type) {
+		return b, false
+	}
+	if v, _ := take[string](f.Board, "speed"); ParseSpeed(v) == Speed(v) {
+		b.Speed = Speed(v)
+	}
+	if v, _ := take[string](f.Board, "faderCurve"); ParseCurve(v, d.Type) == Curve(v) {
+		b.FaderCurve = Curve(v)
+	}
+	if v, _ := take[string](f.Board, "knobCurve"); ParseCurve(v, d.Type) == Curve(v) {
+		b.KnobCurve = Curve(v)
+	}
+	if v, ok := take[string](f.Board, "lights"); ok && d.Type == DeviceSMC {
+		v = ParseLightPattern(v)
+		b.Lights = &v
+	}
+	if f.Platform != "" && f.Platform != profileFilePlatform {
+		return b, false
+	}
+	next, previous := d.Next, d.Previous
+	if v, ok := take[Shortcut](f.Board, "nextProfile"); ok && Valid(v) {
+		b.NextProfile, next = &v, &v
+	}
+	if v, ok := take[Shortcut](f.Board, "previousProfile"); ok && Valid(v) {
+		b.PreviousProfile, previous = &v, &v
+	}
+	used := Clash(next, previous) || slices.ContainsFunc(d.Profiles, func(p DeviceProfile) bool {
+		return Clash(next, p.Shortcut) || Clash(previous, p.Shortcut)
+	})
+	if clash = used && (b.NextProfile != nil || b.PreviousProfile != nil); clash {
+		b.NextProfile, b.PreviousProfile = nil, nil
+	}
+	return b, clash
+}
+
+// EncodeProfileFile is a profile of board d as Export saves it, with the board's settings. Its shortcut stays
 // behind: it belongs to the board it was set on.
-func EncodeProfileFile(t DeviceType, p DeviceProfile) ([]byte, error) {
+func EncodeProfileFile(d Device, p DeviceProfile) ([]byte, error) {
 	buttons := p.Buttons
 	if buttons == nil {
 		buttons = ButtonMap{}
 	}
 	return json.MarshalIndent(profileFileJSON{
-		Kind: profileFileKind, Version: 1, Type: string(t), Platform: profileFilePlatform,
+		Kind: profileFileKind, Version: 1, Type: string(d.Type), Platform: profileFilePlatform,
 		Profile: profileJSON{Name: p.Name, Jobs: normalizeJobs(p.Jobs), Buttons: buttons},
+		Board: BoardSettings{
+			Speed: d.Speed, FaderCurve: d.FaderCurve, KnobCurve: d.KnobCurve, Lights: &d.Lights, NextProfile: d.Next, PreviousProfile: d.Previous,
+		},
 	}, "", "  ")
 }
 

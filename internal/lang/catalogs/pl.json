@@ -347,6 +347,8 @@
   "wizard.press": "Naciśnij {name} trzy razy.",
   "wizard.redo": "Zacznij od nowa",
   "wizard.skip": "Pomiń",
+  "wizard.skip_all": "Pomiń kalibrację",
+  "wizard.skip_all_tip": "Przyjmuje elementy w kolejności, w jakiej wysyła je płytka. Możesz skalibrować później w ustawieniach płytki.",
   "wizard.starting": "Uruchamianie…",
   "wizard.step": "{i} z {n}",
   "wizard.title": "Kalibruj: {name}",

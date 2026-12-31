@@ -470,7 +470,7 @@ func (app *App) handleSettingsPickApp(data []byte) {
 }
 
 // handleImportProfile reads a file Export wrote, or a deej config, as a new profile of a board.
-// Settings adds it to the board, and names what was left out: skipped as it is, and the dropped
+// Settings adds it to the board with the board's settings in the file, and names what was left out: skipped as it is, and the dropped
 // button actions by their buttons.
 func (app *App) handleImportProfile(id string) {
 	d, ok := app.device(id)
@@ -505,8 +505,17 @@ func (app *App) handleImportProfile(id string) {
 		app.sendImportFailed()
 		return
 	}
+	board, clash := core.DecodeBoardSettings(data, d)
+	if clash {
+		skipped = append(skipped, app.tr("switch_profile"))
+	}
+	// The page can't name the keys of a shortcut it has not met.
+	labels := app.shortcutLabels(core.Settings{Devices: []core.Device{{Next: board.NextProfile, Previous: board.PreviousProfile, Profiles: []core.DeviceProfile{p}}}})
 	if win := app.settingsWin; win != nil {
-		win.Send(map[string]any{"type": "profileImported", "device": id, "profile": json.RawMessage(profile), "skipped": skipped, "dropped": dropped})
+		win.Send(map[string]any{
+			"type": "profileImported", "device": id, "profile": json.RawMessage(profile), "board": board, "labels": labels,
+			"skipped": skipped, "dropped": dropped,
+		})
 	}
 }
 
@@ -526,7 +535,7 @@ func (app *App) handleExportProfile(id string, data []byte) {
 	if !ok {
 		return
 	}
-	out, err := core.EncodeProfileFile(d.Type, p)
+	out, err := core.EncodeProfileFile(d, p)
 	if err != nil {
 		return
 	}
