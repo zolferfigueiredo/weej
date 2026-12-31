@@ -338,6 +338,8 @@
   "wizard.press": "{name} を 3 回押してください。",
   "wizard.redo": "やり直す",
   "wizard.skip": "スキップ",
+  "wizard.skip_all": "キャリブレーションをスキップ",
+  "wizard.skip_all_tip": "ボードが送る順番どおりに操作部を割り当てます。キャリブレーションはあとからボードの設定で行えます。",
   "wizard.starting": "開始しています…",
   "wizard.step": "{i} / {n}",
   "wizard.title": "{name} をキャリブレーション",

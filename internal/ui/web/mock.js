@@ -113,7 +113,7 @@ export function start(dispatch) {
       wizard.kind = wizard.done ? "" : all[wizard.index].kind;
     }
     const stage = wizard.stage || (wizard.done ? "done" : wizard.kind === "button" ? "press" : "find");
-    say({ type: "wizard", count: 0, need: 3, warning: "", other: -1, total: all.length, ...wizard, stage });
+    say({ type: "wizard", count: 0, need: 3, warning: "", other: -1, total: all.length, ...wizard, stage, skipAll: stage === "zero" && all.some((c) => c.input < 0) });
     const { index } = wizard;
     if (!wizard.stage && !wizard.done) setTimeout(() => wizard && !wizard.stage && wizard.index === index && step({ index: index + 1, found: [...wizard.found, index] }), 900);
   }
@@ -157,11 +157,11 @@ export function start(dispatch) {
       if (op === "next") step(wizard.stage === "zero" ? { stage: "full" } : { stage: "" });
       else if (op === "skip") step({ index: wizard.index + 1 });
       else if (op === "redo") calibrate(wizard.device);
-      else endWizard(op === "finish");
+      else endWizard(op === "finish" || op === "skipAll");
     },
     openApps: () => say({ type: "apps", apps: APPS, open: [APPS[2].exe, APPS[5].exe], playing: [APPS[0].exe] }, 300),
     appChosen: ({ knob, exe }) => say({ type: "appPicked", knob, entry: appEntry(APPS.find((a) => a.exe === exe)) }),
-    importProfile: ({ device }) => say({ type: "profileImported", device, profile: { ...find(device).profiles[0], name: "Imported", shortcut: undefined }, skipped: [t("job.builtin_keyboard")], dropped: {} }),
+    importProfile: ({ device }) => say({ type: "profileImported", device, profile: { ...find(device).profiles[0], name: "Imported", shortcut: undefined }, board: { speed: "fast", faderCurve: "logarithmic", knobCurve: "logarithmic", nextProfile: keys("N", 78) }, labels: { [JSON.stringify(keys("N", 78))]: label(keys("N", 78)) }, skipped: [t("job.builtin_keyboard")], dropped: {} }),
     async setLanguage({ code }) {
       lang = code;
       say({ type: "strings", ...(await words()) });

@@ -285,7 +285,7 @@ small { font-size: 12px; line-height: 16px; }
 .page.one { max-width: 688px; margin: 0 auto; }
 .page.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; max-width: 1112px; margin: 0 auto; }
 .group { margin-bottom: 24px; }
-.group h2 { margin: 0 0 8px 2px; }
+.group h2 { margin: 0 0 8px 2px; } .group h2:has(+ .note) { margin-bottom: 2px; } .group > .note { margin: 0 0 8px 2px; }
 .card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .row { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 12px 16px; }
 .row + .row { border-top: 1px solid var(--line); }

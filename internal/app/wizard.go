@@ -123,7 +123,7 @@ func (app *App) wizardPayload() map[string]any {
 	return map[string]any{
 		"device": w.device, "control": s.Control, "kind": s.Kind, "stage": s.Stage, "count": s.Count,
 		"need": s.Need, "warning": s.Warning, "other": s.Other, "index": s.Index,
-		"total": s.Total, "done": done, "found": s.Found,
+		"total": s.Total, "done": done, "found": s.Found, "skipAll": s.CanSkipAll,
 	}
 }
 
@@ -138,7 +138,7 @@ func (app *App) pushWizard() {
 	}
 }
 
-// wizardOp is a button in the wizard: next, skip, redo, cancel or finish.
+// wizardOp is a button in the wizard: next, skip, skipAll, redo, cancel or finish.
 func (app *App) wizardOp(op string) {
 	app.mu.Lock()
 	w := app.wizard
@@ -157,6 +157,13 @@ func (app *App) wizardOp(op string) {
 		w.cal.Skip()
 		w.mu.Unlock()
 		app.pushWizard()
+	case "skipAll":
+		w.mu.Lock()
+		skipped := w.cal.SkipAll()
+		w.mu.Unlock()
+		if skipped {
+			app.endWizard(true)
+		}
 	case "redo":
 		w.mu.Lock()
 		w.cal.Redo()
