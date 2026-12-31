@@ -2,7 +2,7 @@
 rem Merging a new AppVersion to main already releases it, so this is for after a release that failed: it starts
 rem .github\workflows\release.yml on main, which builds the exe, zip and installer and publishes the GitHub release.
 rem Needs gh, signed in.
-setlocal EnableDelayedExpansion
+setlocal
 cd /d "%~dp0.."
 
 set "VALUEPART="
@@ -70,33 +70,3 @@ echo https://github.com/zolferfigueiredo/weej/actions
 echo The installers, once they're published:
 echo %RELURL%
 echo https://github.com/zolferfigueiredo/weej/releases/download/%TAG%/WeeJ-%VERSION%-x86-setup.exe
-
-if not "%~1"=="--url" exit /b 0
-
-set "TMPFILE=%TEMP%\weej_release_loc.txt"
-curl.exe -fsS -o nul -w "%%{redirect_url}" --data-urlencode "url=%RELURL%" https://url.zolfer.com/dmg > "%TMPFILE%"
-if errorlevel 1 exit /b 1
-set "LOC="
-for /f "usebackq delims=" %%l in ("%TMPFILE%") do set "LOC=%%l"
-del /f /q "%TMPFILE%" >nul 2>nul
-
-set "S=%LOC%"
-set "LASTPOS=-1"
-set "LEN=0"
-:measure_loc
-if not "!S:~%LEN%,1!"=="" (
-    set /a LEN+=1
-    goto measure_loc
-)
-for /l %%i in (0,1,%LEN%) do (
-    set "PAIR=!S:~%%i,2!"
-    if "!PAIR!"=="c=" set /a LASTPOS=%%i
-)
-if %LASTPOS% lss 0 goto no_match
-set /a START=LASTPOS+2
-call set "CODE=%%S:~%START%%%"
-goto got_code
-:no_match
-set "CODE=%S%"
-:got_code
-echo Download link: https://url.zolfer.com/%CODE%
