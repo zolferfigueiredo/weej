@@ -26,6 +26,10 @@ func TestWithFieldsTakesOnlyTheFieldsNamed(t *testing.T) {
 	if got := saved.WithFields(draft, []string{"profile", "profiles"}); got.Active != 1 || len(got.Profiles) != 2 {
 		t.Errorf("profile and profiles = %d of %d, want 1 of 2", got.Active, len(got.Profiles))
 	}
+	draft.FaderCurve, draft.KnobCurve = CurveLogarithmic, CurveLogarithmic
+	if got := saved.WithFields(draft, []string{"knobCurve"}); got.KnobCurve != CurveLogarithmic || got.FaderCurve != CurveLinear {
+		t.Errorf("curves = %s and %s, want only the knobs' changed", got.FaderCurve, got.KnobCurve)
+	}
 	if got := draft.WithFields(saved, []string{"profiles"}); got.Active != 0 {
 		t.Errorf("active = %d with one profile left, want 0", got.Active)
 	}
@@ -124,7 +128,7 @@ func boardFixture() Settings {
 	diy.Next = &Shortcut{VK: 0x71, Mods: 2, Key: "F2"}
 	diy.View = ViewList
 	smc := NewDevice("d3", "SMC", DeviceSMC, 0, 0, 0, "Default")
-	smc.Port, smc.Lights = "SMC-Mixer", "wave"
+	smc.Port, smc.Lights, smc.KnobCurve = "SMC-Mixer", "wave", CurveLinear
 	smc.Profiles[0].Shortcut = &Shortcut{VK: 0x70, Mods: 2, Key: "F1"}
 	s.Devices = []Device{diy, smc}
 	s.Added = 3
@@ -189,7 +193,7 @@ func TestSettingsDecodeTolerantly(t *testing.T) {
 		 "layout":[[5,1],[0]],"profiles":[{"name":"A","jobs":[[{"kind":"master"}],null,[{"kind":"microphone"}]]}],"profile":7},
 		{"id":"d1","type":"toaster"},
 		{"id":"d1","type":"smc","controls":[],"lights":"disco","profiles":[]},
-		{"type":"midi"}]}`)
+		{"type":"midi","faderCurve":"logarithmic","knobCurve":"bogus"}]}`)
 	s := DecodeSettings(data, "Default")
 	if len(s.Devices) != 3 {
 		t.Fatalf("got %d boards, want 3: an unknown type is dropped", len(s.Devices))
@@ -203,6 +207,9 @@ func TestSettingsDecodeTolerantly(t *testing.T) {
 	}
 	if len(smc.Controls) != 16 || smc.Lights != "" || len(smc.Profiles) != 1 || smc.ID == "d1" {
 		t.Errorf("smc = %+v, want its fixed controls, no unknown pattern, a profile and an ID of its own", smc)
+	}
+	if diy.FaderCurve != CurveLinear || smc.KnobCurve != CurveLogarithmic || midi.FaderCurve != CurveLogarithmic || midi.KnobCurve != CurveLinear {
+		t.Errorf("curves = %s, %s, %s, %s, want the saved one or what the type starts with", diy.FaderCurve, smc.KnobCurve, midi.FaderCurve, midi.KnobCurve)
 	}
 	ids := []string{diy.ID, smc.ID, midi.ID}
 	if len(slices.Compact(slices.Sorted(slices.Values(ids)))) != 3 || s.Added != 3 {
@@ -287,6 +294,16 @@ func TestSettingsOf313AreKept(t *testing.T) {
 		t.Fatal("not JSON")
 	}
 	delete(after, "savedBy")
+	// The curves are new since, and 3.1.3 leaves them unread.
+	for i, d := range after["devices"].([]any) {
+		d := d.(map[string]any)
+		want := []string{"linear", "logarithmic", "linear"}[i]
+		if d["faderCurve"] != want || d["knobCurve"] != want {
+			t.Errorf("board %d starts with %v and %v, want %s", i, d["faderCurve"], d["knobCurve"], want)
+		}
+		delete(d, "faderCurve")
+		delete(d, "knobCurve")
+	}
 	if !reflect.DeepEqual(before, after) {
 		t.Errorf("the file changed:\n before %v\n after  %v", before, after)
 	}

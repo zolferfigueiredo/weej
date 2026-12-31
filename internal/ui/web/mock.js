@@ -38,7 +38,7 @@ const keys = (key, vk, mods = 3) => ({ vk, mods, key });
 const control = (kind) => (_, i) => ({ kind, input: i, reverse: false, min: 0, max: 1023 });
 const times = (n, kind) => Array.from({ length: n }, control(kind));
 const board = (d, controls, profiles) => ({
-  enabled: true, port: "", baudRate: 9600, speed: "slow", lights: "", profile: 0, layout: [], ...d, controls,
+  enabled: true, port: "", baudRate: 9600, speed: "slow", faderCurve: d.type === "smc" ? "logarithmic" : "linear", knobCurve: d.type === "smc" ? "logarithmic" : "linear", lights: "", profile: 0, layout: [], ...d, controls,
   profiles: profiles.map(([name, jobs, buttons], i) => ({ name, shortcut: keys(String(i + 1), 49 + i), jobs: controls.map((_, k) => jobs[k] || []), buttons })),
 });
 const BOARDS = {

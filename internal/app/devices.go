@@ -203,6 +203,7 @@ func (app *App) knobStart(r *runner, col int) (int, bool) {
 		u, ok := 0.0, false
 		if jobs := d.ActiveProfile().Jobs; k < len(jobs) && len(jobs[k]) > 0 {
 			u, ok = app.jobLevel(jobs[k][0])
+			u = d.EngineSetup().Curve(k).For(jobs[k][0]).Position(u)
 		}
 		if !ok {
 			u, ok = r.engine.Last(k)

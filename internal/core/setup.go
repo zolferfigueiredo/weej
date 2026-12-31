@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,7 +33,9 @@ type Job struct {
 	Exe    string
 }
 
-func (j Job) Immediate() bool {
+// IsVolume tells the jobs that set a volume: they follow the control at once and by its Curve,
+// while every other job waits for Speed and follows the control's travel as it is.
+func (j Job) IsVolume() bool {
 	switch j.Kind {
 	case JobMaster, JobMicrophone, JobSystemSounds, JobApp, JobFocusedApp, JobOtherApps:
 		return true
@@ -264,6 +267,58 @@ func ParseSpeed(s string) Speed {
 	}
 }
 
+// Curve is how a volume follows a control's travel, picked for a board's faders and for its knobs.
+type Curve string
+
+const (
+	CurveLinear Curve = "linear"
+	// CurveLogarithmic gives the quiet end more of the travel, as an audio fader does: half way is
+	// 24%, about 12 dB down.
+	CurveLogarithmic Curve = "logarithmic"
+)
+
+// DefaultCurve is what a board's faders and knobs start with.
+func DefaultCurve(t DeviceType) Curve {
+	if t == DeviceSMC {
+		return CurveLogarithmic
+	}
+	return CurveLinear
+}
+
+// ParseCurve is the curve saved as s, or what a board of type t starts with.
+func ParseCurve(s string, t DeviceType) Curve {
+	switch c := Curve(s); c {
+	case CurveLinear, CurveLogarithmic:
+		return c
+	default:
+		return DefaultCurve(t)
+	}
+}
+
+// For is the curve job follows: only volumes have one.
+func (c Curve) For(job Job) Curve {
+	if job.IsVolume() {
+		return c
+	}
+	return CurveLinear
+}
+
+// Level is where a control at u, 0 to 1, puts its job.
+func (c Curve) Level(u float64) float64 {
+	if c != CurveLogarithmic {
+		return u
+	}
+	return (math.Pow(10, u) - 1) / 9
+}
+
+// Position is Level the other way round: where a control stands for its job to be at level.
+func (c Curve) Position(level float64) float64 {
+	if c != CurveLogarithmic {
+		return level
+	}
+	return math.Log10(1 + 9*level)
+}
+
 // Letter names knob i as on the box: A to Z, then A2 to Z2, A3 and so on, with no limit.
 func Letter(i int) string {
 	s := string(rune('A' + i%26))
@@ -280,6 +335,16 @@ type Setup struct {
 	Profiles []Profile
 	Active   int
 	Speed    Speed
+	// Curves go by control as Columns does, and one it misses is linear.
+	Curves []Curve
+}
+
+// Curve is how the volumes of a column follow it.
+func (s Setup) Curve(col int) Curve {
+	if i := lastIndexOf(s.Columns, col); i < len(s.Curves) {
+		return s.Curves[i]
+	}
+	return CurveLinear
 }
 
 func (s Setup) activeJobs() [][]Job {

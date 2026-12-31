@@ -1,0 +1,64 @@
+{
+  "version": "4.0.0-beta.2",
+  "date": "2026-12-31",
+  "de": [
+    "Fader und Regler haben jetzt je einen eigenen Lautstärkeverlauf, Linear oder Logarithmisch, in den Einstellungen des Boards. Logarithmisch gibt leisen Lautstärken mehr Weg, so lassen sie sich feiner einstellen.",
+    "Ein SMC-Mixer beginnt bei beiden mit Logarithmisch, seine Lautstärken sind an derselben Stelle also leiser als bisher. Mit Linear ist alles wie vorher. Andere Boards bleiben bei Linear.",
+    "Die Prozentzahl neben einer Lautstärke ist die Lautstärke selbst. Helligkeit, Zoom und alles andere funktionieren wie bisher."
+  ],
+  "en": [
+    "Faders and knobs each have a volume response of their own now, Linear or Logarithmic, in the board’s settings. Logarithmic gives quiet volumes more of the travel, so they are easier to set.",
+    "An SMC-Mixer starts with Logarithmic for both, so its volumes are quieter at the same position than before. Pick Linear to have them as they were. Other boards stay Linear.",
+    "The percent beside a volume is the volume itself. Brightness, zoom and everything else work as before."
+  ],
+  "es": [
+    "Los faders y los controles tienen ahora cada uno su respuesta del volumen, Lineal o Logarítmica, en los ajustes de la placa. La logarítmica da más recorrido a los volúmenes bajos, así que cuesta menos ajustarlos.",
+    "Un SMC-Mixer empieza con Logarítmica en ambos, así que sus volúmenes suenan más bajo que antes en la misma posición. Elige Lineal para tenerlos como estaban. Las demás placas siguen en Lineal.",
+    "El porcentaje junto a un volumen es el volumen mismo. El brillo, el zoom y todo lo demás funcionan como antes."
+  ],
+  "fr": [
+    "Les faders et les boutons ont maintenant chacun leur réponse du volume, Linéaire ou Logarithmique, dans les réglages du boîtier. La logarithmique donne plus de course aux volumes faibles, plus faciles à régler.",
+    "Un SMC-Mixer commence en Logarithmique pour les deux : à la même position, ses volumes sont donc plus faibles qu’avant. Choisissez Linéaire pour les retrouver comme ils étaient. Les autres boîtiers restent en Linéaire.",
+    "Le pourcentage à côté d’un volume est le volume lui-même. La luminosité, le zoom et tout le reste fonctionnent comme avant."
+  ],
+  "it": [
+    "Fader e manopole hanno ora ciascuno la propria risposta del volume, Lineare o Logaritmica, nelle impostazioni della scheda. La logaritmica dà più corsa ai volumi bassi, così è più facile regolarli.",
+    "Un SMC-Mixer parte con Logaritmica per entrambi, quindi nella stessa posizione i suoi volumi sono più bassi di prima. Scegli Lineare per riaverli com’erano. Le altre schede restano su Lineare.",
+    "La percentuale accanto a un volume è il volume stesso. Luminosità, zoom e tutto il resto funzionano come prima."
+  ],
+  "ja": [
+    "フェーダーとノブの音量カーブを、ボードの設定で別々に「リニア」か「対数」から選べるようになりました。「対数」では小さい音量の範囲が広くなり、合わせやすくなります。",
+    "SMC-Mixer はどちらも「対数」で始まるため、同じ位置でも以前より音量が小さくなります。元に戻すには「リニア」を選んでください。ほかのボードは「リニア」のままです。",
+    "音量の横のパーセントは、実際の音量です。明るさやズームなど、ほかはすべてこれまでどおりです。"
+  ],
+  "ko": [
+    "이제 보드 설정에서 페이더와 노브의 볼륨 곡선을 각각 선형 또는 로그로 고를 수 있습니다. 로그는 작은 볼륨에 더 넓은 범위를 주어 맞추기가 쉬워집니다.",
+    "SMC-Mixer는 둘 다 로그로 시작하므로 같은 위치에서 볼륨이 전보다 작습니다. 예전처럼 쓰려면 선형을 고르세요. 다른 보드는 계속 선형입니다.",
+    "볼륨 옆의 퍼센트는 볼륨 그 자체입니다. 밝기, 확대/축소 등 나머지는 모두 전과 같습니다."
+  ],
+  "pl": [
+    "Suwaki i pokrętła mają teraz osobną krzywą głośności, liniową lub logarytmiczną, w ustawieniach płytki. Logarytmiczna daje cichym poziomom większą część ruchu, więc łatwiej je ustawić.",
+    "SMC-Mixer zaczyna od logarytmicznej dla obu, więc w tym samym położeniu jest ciszej niż dotąd. Wybierz liniową, aby było jak wcześniej. Inne płytki zostają przy liniowej.",
+    "Procent obok głośności to sama głośność. Jasność, zoom i cała reszta działają jak dotąd."
+  ],
+  "pt": [
+    "Os faders e os botões têm agora, cada um, sua resposta do volume, Linear ou Logarítmica, nos ajustes da placa. A logarítmica dá mais curso aos volumes baixos, que ficam mais fáceis de acertar.",
+    "Um SMC-Mixer começa com Logarítmica nos dois, então na mesma posição os volumes ficam mais baixos do que antes. Escolha Linear para tê-los como eram. As outras placas continuam em Linear.",
+    "A porcentagem ao lado de um volume é o próprio volume. Brilho, zoom e todo o resto funcionam como antes."
+  ],
+  "ru": [
+    "У фейдеров и ручек теперь своя кривая громкости, линейная или логарифмическая, в настройках платы. Логарифмическая отводит тихим уровням больше хода, и их легче выставить.",
+    "SMC-Mixer начинает с логарифмической для обоих, поэтому в том же положении громкость ниже, чем раньше. Выберите линейную, чтобы всё было как прежде. Остальные платы остаются на линейной.",
+    "Процент рядом с громкостью показывает саму громкость. Яркость, масштаб и всё остальное работают как раньше."
+  ],
+  "uk": [
+    "Фейдери та ручки тепер мають окрему криву гучності, лінійну або логарифмічну, у параметрах плати. Логарифмічна відводить тихим рівням більше ходу, тож їх легше виставити.",
+    "SMC-Mixer починає з логарифмічної для обох, тому в тому самому положенні гучність нижча, ніж раніше. Виберіть лінійну, щоб усе було як досі. Інші плати лишаються на лінійній.",
+    "Відсоток поруч із гучністю показує саму гучність. Яскравість, масштаб і решта працюють як раніше."
+  ],
+  "zh": [
+    "推子和旋钮现在各有自己的音量曲线，可在设备板的设置中选择线性或对数。对数让低音量占用更多行程，更容易调准。",
+    "SMC-Mixer 的推子和旋钮默认都用对数，因此同一位置的音量会比以前低。选择线性即可恢复原样。其他设备板仍为线性。",
+    "音量旁的百分比就是音量本身。亮度、缩放等其他功能都和以前一样。"
+  ]
+}

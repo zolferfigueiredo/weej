@@ -83,6 +83,8 @@ type deviceJSON struct {
 	Port            string        `json:"port"`
 	BaudRate        int           `json:"baudRate,omitempty"`
 	Speed           string        `json:"speed"`
+	FaderCurve      string        `json:"faderCurve"`
+	KnobCurve       string        `json:"knobCurve"`
 	Controls        []controlJSON `json:"controls"`
 	Layout          [][]int       `json:"layout,omitempty"`
 	View            string        `json:"view"`
@@ -146,6 +148,8 @@ func encodeDevice(d Device) deviceJSON {
 		Port:            d.Port,
 		BaudRate:        d.Baud,
 		Speed:           string(d.Speed),
+		FaderCurve:      string(d.FaderCurve),
+		KnobCurve:       string(d.KnobCurve),
 		Controls:        make([]controlJSON, len(d.Controls)),
 		Layout:          d.Layout,
 		View:            d.View,
@@ -281,6 +285,9 @@ func decodeDevice(data json.RawMessage, profileName string) (Device, bool) {
 	if v, ok := take[string](raw, "speed"); ok {
 		d.Speed = ParseSpeed(v)
 	}
+	fader, _ := take[string](raw, "faderCurve")
+	knob, _ := take[string](raw, "knobCurve")
+	d.FaderCurve, d.KnobCurve = ParseCurve(fader, t), ParseCurve(knob, t)
 
 	if t == DeviceSMC {
 		d.Controls = SMCControls()
