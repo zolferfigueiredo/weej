@@ -183,6 +183,12 @@ func (app *App) onSettingsMessage(data []byte) {
 		}
 		_ = json.Unmarshal(data, &msg)
 		app.setCheckBetas(msg.On)
+	case "setUsageData":
+		var msg struct {
+			On bool `json:"on"`
+		}
+		_ = json.Unmarshal(data, &msg)
+		app.persistSettings(app.snapshotSettings().WithUsageData(msg.On))
 	case "openChangeFolder":
 		app.openChangeFolder()
 	case "record":
@@ -255,6 +261,7 @@ func (app *App) sendSettingsInit() {
 	payload["changeLog"] = app.changes.On()
 	payload["beta"] = core.IsBeta(core.AppVersion)
 	payload["checkBetas"] = s.CheckBetas
+	payload["usageData"] = s.UsageData
 	payload["settings"] = settingsJSON(s)
 	payload["catalog"] = app.buildCatalog(s.Devices)
 	payload["actionIcons"] = app.actionIcons()

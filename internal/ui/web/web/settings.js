@@ -684,6 +684,7 @@ const TOGGLES = {
   showProfileList: (on) => (S.draft.showProfileList = on),
   login: (on) => send({ type: "setLogin", on: (S.init.login = on) }),
   changeLog: (on) => send({ type: "setChangeLog", on: (S.init.changeLog = on) }),
+  usageData: (on) => send({ type: "setUsageData", on: (S.init.usageData = on) }),
   checkBetas: (on) => send({ type: "setCheckBetas", on: (S.init.checkBetas = on) }),
 };
 

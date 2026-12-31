@@ -321,6 +321,8 @@
   "update_question": "当前版本为 {version}。现在更新吗？",
   "updated_click": "你现在使用的是 WeeJ {version}。点按即可查看新内容。",
   "updating_to": "正在将 WeeJ 更新到 {version}",
+  "usage_data": "发送使用数据",
+  "usage_data_note": "通过随机 ID、应用版本、Windows 版本和芯片类型统计正在使用的副本数。",
   "version": "版本 {version}",
   "website": "网站",
   "webview_missing": "WeeJ 需要 Microsoft Edge WebView2 Runtime 才能打开此窗口。",

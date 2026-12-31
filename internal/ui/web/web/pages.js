@@ -125,6 +125,7 @@ export function generalPage() {
     row(t("login"), toggle("login", S.init.login, t("login"), !S.init.loginAvailable)),
     row(t("auto"), select("update-every", [["86400", t("daily")], ["604800", t("weekly")], ["0", t("never")]], every, t("auto"), 190), every === "0" ? "" : t(every === "86400" ? "general.auto_update_daily" : "general.auto_update_weekly")),
     row(t("general.auto_install"), toggle("installUpdates", g.installUpdates, t("general.auto_install"), every === "0"), t("general.auto_install_note")),
+    row(t("usage_data"), toggle("usageData", S.init.usageData, t("usage_data")), t("usage_data_note")),
   ];
   if (S.init.beta) app.push(row(t("change_log"), btn(t("change_log.open"), { cls: "quiet", action: "open-change-folder" }) + toggle("changeLog", S.init.changeLog, t("change_log")), t("change_log.note")));
   const shown = !g.hideTrayIcon;

@@ -321,6 +321,8 @@
   "update_question": "현재 {version}입니다. 지금 업데이트할까요?",
   "updated_click": "이제 WeeJ {version}을(를) 사용 중입니다. 클릭하여 새로운 내용을 확인하세요.",
   "updating_to": "WeeJ을(를) {version}(으)로 업데이트 중",
+  "usage_data": "사용 데이터 보내기",
+  "usage_data_note": "무작위 ID, 앱 버전, Windows 버전, 칩 종류로 사용 중인 앱의 수를 셉니다.",
   "version": "버전 {version}",
   "website": "웹사이트",
   "webview_missing": "이 창을 열려면 WeeJ에 Microsoft Edge WebView2 Runtime이 필요합니다.",

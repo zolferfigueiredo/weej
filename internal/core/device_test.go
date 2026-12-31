@@ -294,6 +294,7 @@ func TestSettingsOf313AreKept(t *testing.T) {
 		t.Fatal("not JSON")
 	}
 	delete(after, "savedBy")
+	delete(after, "usageData")
 	// The curves are new since, and 3.1.3 leaves them unread.
 	for i, d := range after["devices"].([]any) {
 		d := d.(map[string]any)

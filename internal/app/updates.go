@@ -15,8 +15,12 @@ import (
 )
 
 func (app *App) setupAutoUpdateChecks() {
-	app.loop.Every(time.Hour, app.autoCheckUpdate)
-	app.autoCheckUpdate()
+	hourly := func() {
+		app.reportUsage()
+		app.autoCheckUpdate()
+	}
+	app.loop.Every(time.Hour, hourly)
+	hourly()
 }
 
 func (app *App) fetchRelease(ctx context.Context) (updater.Release, error) {

@@ -330,6 +330,8 @@
   "update_question": "У вас {version}. Обновить сейчас?",
   "updated_click": "Теперь вы используете WeeJ {version}. Нажмите, чтобы узнать, что нового.",
   "updating_to": "Обновление WeeJ до {version}",
+  "usage_data": "Отправлять данные об использовании",
+  "usage_data_note": "Считает используемые копии по случайному ID, версии приложения, версии Windows и типу чипа.",
   "version": "Версия {version}",
   "website": "Сайт",
   "webview_missing": "Для открытия этого окна WeeJ нужен Microsoft Edge WebView2 Runtime.",

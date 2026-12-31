@@ -321,6 +321,8 @@
   "update_question": "現在は {version} です。今すぐアップデートしますか？",
   "updated_click": "WeeJ {version} を使用中です。クリックすると新しい内容を確認できます。",
   "updating_to": "WeeJ を {version} にアップデート中",
+  "usage_data": "使用状況データを送信",
+  "usage_data_note": "使われているコピーの数を、ランダムなID、アプリのバージョン、Windowsのバージョン、チップの種類で数えます。",
   "version": "バージョン {version}",
   "website": "Web サイト",
   "webview_missing": "この画面を開くには、WeeJ に Microsoft Edge WebView2 Runtime が必要です。",
