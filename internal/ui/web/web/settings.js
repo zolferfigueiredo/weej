@@ -1038,6 +1038,9 @@ function onImported(msg) {
     if (holder) names.splice(d.profile, 1);
     const profile = { ...msg.profile, name: freeName(names, msg.profile.name) };
     closeCard();
+    // One save, so one step takes back the profile and the settings.
+    Object.assign(S.labels, msg.labels);
+    Object.assign(d, msg.board);
     if (holder) {
       d.profiles[d.profile] = profile;
       save();

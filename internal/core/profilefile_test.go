@@ -15,7 +15,7 @@ func TestProfileFileRoundTrip(t *testing.T) {
 	p.Jobs[1] = []Job{{Kind: JobApp, Exe: "discord.exe"}}
 	p.Buttons = ButtonMap{2: {ActionPlayPause}}
 	p.Shortcut = &Shortcut{VK: 0x70, Mods: 2, Key: "F1"}
-	data, err := EncodeProfileFile(d.Type, p)
+	data, err := EncodeProfileFile(d, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestProfileFileJobsNeverLandOnAButton(t *testing.T) {
 	from := NewDevice("d1", "Desk", DeviceDIY, 2, 0, 0, "Default")
 	p := from.NewProfile("Games")
 	p.Jobs[1] = []Job{{Kind: JobMicrophone}}
-	data, err := EncodeProfileFile(from.Type, p)
+	data, err := EncodeProfileFile(from, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,5 +110,47 @@ func TestProfileFileJobsNeverLandOnAButton(t *testing.T) {
 	}
 	if !reflect.DeepEqual(skipped, []string{"job.microphone"}) {
 		t.Errorf("skipped = %v, want the microphone named", skipped)
+	}
+}
+
+func TestProfileFileBringsItsBoardsSettings(t *testing.T) {
+	keys := func(vk uint16) *Shortcut { return &Shortcut{VK: vk, Mods: ModControl, Key: "x"} }
+	from := NewDevice("d1", "Studio", DeviceSMC, 0, 0, 0, "Default")
+	from.Speed, from.FaderCurve, from.KnobCurve, from.Lights = SpeedFast, CurveLinear, CurveLinear, "clock"
+	from.Next, from.Previous, from.Port = keys(1), keys(2), "Studio port"
+	data, err := EncodeProfileFile(from, from.Profiles[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "Studio") {
+		t.Errorf("export = %s, want neither the board's name nor its port", data)
+	}
+	to := NewDevice("d2", "Desk", DeviceSMC, 0, 0, 0, "Default")
+	want := BoardSettings{Speed: SpeedFast, FaderCurve: CurveLinear, KnobCurve: CurveLinear, Lights: &from.Lights, NextProfile: keys(1), PreviousProfile: keys(2)}
+	if got, clash := DecodeBoardSettings(data, to); clash || !reflect.DeepEqual(got, want) {
+		t.Errorf("settings = %+v, clash %v", got, clash)
+	}
+
+	// A shortcut one of its profiles has leaves the board's own two, and all the rest comes.
+	to.Profiles[0].Shortcut = keys(2)
+	got, clash := DecodeBoardSettings(data, to)
+	if !clash || got.NextProfile != nil || got.PreviousProfile != nil || got.Speed != SpeedFast {
+		t.Errorf("with a shortcut in use = %+v, clash %v", got, clash)
+	}
+	to.Profiles[0].Shortcut = nil
+
+	// From a Mac, all but the shortcuts, and a value this version doesn't know leaves the others.
+	mac := strings.NewReplacer(`"windows"`, `"macos"`, `"fast"`, `"warp"`).Replace(string(data))
+	if got, clash := DecodeBoardSettings([]byte(mac), to); clash || !reflect.DeepEqual(got, BoardSettings{FaderCurve: CurveLinear, KnobCurve: CurveLinear, Lights: &from.Lights}) {
+		t.Errorf("from a Mac = %+v, clash %v", got, clash)
+	}
+
+	// Another type of board, a file from before the settings came along, and deej's have none.
+	desk := NewDevice("d3", "DIY", DeviceDIY, 2, 0, 0, "Default")
+	before := `{"kind": "weej.profile", "version": 1, "type": "diy", "profile": {"name": "Old", "jobs": []}}`
+	for _, file := range []string{string(data), before, macProfileFile, "slider_mapping:\n  0: master\n"} {
+		if got, clash := DecodeBoardSettings([]byte(file), desk); clash || got != (BoardSettings{}) {
+			t.Errorf("settings = %+v from %.60s", got, file)
+		}
 	}
 }
