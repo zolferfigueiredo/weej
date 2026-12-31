@@ -30,12 +30,15 @@ func TestEngineCurves(t *testing.T) {
 	volumes := []Job{{Kind: JobMaster}, {Kind: JobMicrophone}, {Kind: JobSystemSounds}, {Kind: JobApp, Exe: "a.exe"}, {Kind: JobFocusedApp}, {Kind: JobOtherApps}}
 	others := []Job{{Kind: JobBuiltinBrightness}, {Kind: JobBrightness}, {Kind: JobContrast}, {Kind: JobNightLight}, {Kind: JobExternalKeyboard}, {Kind: JobZoom}}
 	d.Profiles[0].Jobs = [][]Job{{{Kind: JobMaster}}, append(volumes, others...)}
-	rec := &recordApplier{}
+	rec := &recordingApplier{}
 	e := NewEngine(rec)
 	e.Handle([]int{0, 0}, d.EngineSetup(), false)
 	e.Handle([]int{512, 512}, d.EngineSetup(), false)
-	if len(rec.calls) != 1+len(volumes) {
-		t.Fatalf("applied %v, want every volume at once", rec.calls)
+	// The other jobs wait for Speed and are applied from their timers.
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	if len(rec.values) < 1+len(volumes) {
+		t.Fatalf("applied %v, want every volume at once", rec.applied)
 	}
 	for i, line := range e.Lines() {
 		want := 50
@@ -45,8 +48,8 @@ func TestEngineCurves(t *testing.T) {
 		if line.Percent != want {
 			t.Errorf("line %d, %s, says %d%%, want %d%%", i, line.Job.Kind, line.Percent, want)
 		}
-		if i < len(rec.calls) && Percent(rec.calls[i].u) != want {
-			t.Errorf("%s was set to %v, want %d%%", rec.calls[i].job.Kind, rec.calls[i].u, want)
+		if i <= len(volumes) && Percent(rec.values[i]) != want {
+			t.Errorf("%s was set to %v, want %d%%", rec.applied[i].Kind, rec.values[i], want)
 		}
 	}
 	for _, job := range others {
