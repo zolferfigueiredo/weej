@@ -376,7 +376,7 @@ func TestMixerKnobNeverJumpsItsJob(t *testing.T) {
 	d := NewDevice("d1", "SMC", DeviceSMC, 0, 0, 0, "Default")
 	d.Profiles[0].Jobs[8] = []Job{{Kind: JobMaster}}
 	m := NewMixerState()
-	m.Seed = func(col int) (int, bool) { return d.RawAt(8, 0.3), true }
+	m.Seed = func(col int) (int, bool) { return d.RawAt(8, d.EngineSetup().Curve(8).Position(0.3)), true }
 	a := &recordingApplier{}
 	e := NewEngine(a)
 	for range 10 {
@@ -385,7 +385,7 @@ func TestMixerKnobNeverJumpsItsJob(t *testing.T) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if len(a.values) == 0 || a.values[0] < 0.3 || a.values[len(a.values)-1] > 0.35 {
+	if len(a.values) == 0 || a.values[0] < 0.299 || a.values[len(a.values)-1] > 0.35 {
 		t.Errorf("master = %v, want small steps up from 0.3", a.values)
 	}
 }

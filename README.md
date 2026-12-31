@@ -66,6 +66,7 @@ You need:
 - **An on-screen indicator.** A flyout in the style of Windows 11's own shows up on the display the knob controls, with the app's own icon for an app's volume. Switching profiles shows the new profile's name, and a button that mutes the mic, turns Night light on or off or changes the button lights shows that too.
 - **A short calibration.** Adding an Arduino or a MIDI board takes every knob and fader to 0%, then to 100%, then each back to 0% in turn, and each button pressed three times. WeeJ learns which input each one is, which way it turns and where its ends are.
 - **Profiles on a shortcut.** Each board has its own profiles, switched from the tray or with a shortcut from any app. One shortcut can switch several boards at once.
+- **A volume response to pick.** Linear or Logarithmic, for a board's faders and for its knobs. Logarithmic gives quiet volumes more of the travel. An SMC-Mixer starts with it, other boards with Linear, and only volumes follow it.
 - **No jumps.** A knob takes up a new job the next time you move it, so switching profiles or plugging a board in never jumps the volume or a screen. An SMC-Mixer's endless knobs carry on from where their job is.
 - **Real per-app volume.** Windows keeps a volume for every app, and WeeJ turns that same slider you see in the Volume mixer. Nothing is captured or delayed.
 - **Follows your audio device.** Switch outputs or inputs, Bluetooth headphones included, and the knobs follow.

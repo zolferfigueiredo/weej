@@ -107,8 +107,12 @@ export function boardPage(d) {
   const controls = smc
     ? [row(t("lights"), btn(t(`lights.${d.lights || "off"}`), { action: "page", page: "lights" }), t("lights_note"))]
     : [row(countsOf(d) || t("board.empty"), btn(t("calibrate"), { action: "calibrate-board", off: !d.controls.length }), t("board.controls_note"))];
+  // Only for the kinds the board has, the note under the first.
+  const curves = [["fader", "list.faders", d.faderCurve], ["knob", "knobs", d.knobCurve]]
+    .filter(([kind]) => d.controls.some((c) => c.kind === kind))
+    .map(([kind, key, curve], i) => row(t(key), select(`board-${kind}-curve`, ["linear", "logarithmic"].map((v) => [v, t(`curve.${v}`)]), curve, `${t("curve")}: ${t(key)}`, 200), i ? "" : t("curve_note")));
   return `<div class="page two"><div>${group(t("board"), board)}${group(t("connection"), link)}</div>
-    <div>${group(smc ? t("lights") : t("page.controls"), controls)}${group(t("switch_profile"), [step("next_profile", "next", d.nextProfile), step("previous_profile", "previous", d.previousProfile)])}${group(t("remove_board"), [row(t("device.remove_info"), btn(`${t("device.remove")}…`, { cls: "danger", action: "remove-board" }))])}</div></div>`;
+    <div>${group(smc ? t("lights") : t("page.controls"), controls)}${curves.length ? group(t("curve"), curves) : ""}${group(t("switch_profile"), [step("next_profile", "next", d.nextProfile), step("previous_profile", "previous", d.previousProfile)])}${group(t("remove_board"), [row(t("device.remove_info"), btn(`${t("device.remove")}…`, { cls: "danger", action: "remove-board" }))])}</div></div>`;
 }
 
 // --- General and About ---------------------------------------------------------------------------

@@ -48,7 +48,7 @@ type Line struct {
 	Percent int
 }
 
-// lastApplied is keyed by serial column, never by job, so a knob given a new job keeps its old
+// lastApplied holds where each control stands, never what its curve makes of it. It is keyed by serial column, never by job, so a knob given a new job keeps its old
 // value and the job only lands when the knob next moves (no jumps). Debounced Apply calls run
 // later on the timer's goroutine.
 type Engine struct {
@@ -185,8 +185,9 @@ func (e *Engine) Handle(values []int, setup Setup, calibrating bool) {
 		e.changed(index, previous, u, jobs)
 
 		for _, job := range jobs {
-			e.apply(job, u, settle)
-			e.hud(shown, job, u)
+			level := setup.Curve(index).For(job).Level(u)
+			e.apply(job, level, settle)
+			e.hud(shown, job, level)
 		}
 	}
 
@@ -197,7 +198,7 @@ func (e *Engine) Handle(values []int, setup Setup, calibrating bool) {
 	var lines []Line
 	for _, col := range setup.MenuOrder() {
 		for _, job := range mapping[col] {
-			percent := Percent(e.lastApplied[col])
+			percent := Percent(setup.Curve(col).For(job).Level(e.lastApplied[col]))
 			if e.muted[col] {
 				percent = 0
 			}
@@ -207,11 +208,11 @@ func (e *Engine) Handle(values []int, setup Setup, calibrating bool) {
 	e.lines = lines
 }
 
-func (e *Engine) apply(job Job, u float64, settle time.Duration) {
-	if job.Immediate() {
-		e.applier.Apply(job, u)
+func (e *Engine) apply(job Job, level float64, settle time.Duration) {
+	if job.IsVolume() {
+		e.applier.Apply(job, level)
 	} else {
-		e.debouncer.Debounce(jobKey(job), settle, func() { e.applier.Apply(job, u) })
+		e.debouncer.Debounce(jobKey(job), settle, func() { e.applier.Apply(job, level) })
 	}
 }
 
@@ -227,7 +228,7 @@ func (e *Engine) UnmuteAll(setup Setup) int {
 		if last, ok := e.lastApplied[col]; ok {
 			e.changed(col, 0, last, mapping[col])
 			for _, job := range mapping[col] {
-				e.apply(job, last, settle)
+				e.apply(job, setup.Curve(col).For(job).Level(last), settle)
 			}
 		}
 	}
@@ -253,7 +254,7 @@ func (e *Engine) ToggleMute(col int, setup Setup) bool {
 		// A control not heard from yet unmutes to where its first job was.
 		if _, ok := e.lastApplied[col]; !ok && len(jobs) > 0 {
 			if level, ok := e.applier.Level(jobs[0]); ok {
-				e.lastApplied[col] = level
+				e.lastApplied[col] = setup.Curve(col).For(jobs[0]).Position(level)
 			}
 		}
 	} else {
@@ -274,12 +275,13 @@ func (e *Engine) ToggleMute(col int, setup Setup) bool {
 	settle := setup.Speed.Settle()
 	shown := map[string]bool{}
 	for _, job := range jobs {
-		e.apply(job, u, settle)
-		e.hud(shown, job, u)
+		level := setup.Curve(col).For(job).Level(u)
+		e.apply(job, level, settle)
+		e.hud(shown, job, level)
 	}
 	for i, ln := range e.lines {
 		if slices.Contains(jobs, ln.Job) {
-			e.lines[i].Percent = Percent(u)
+			e.lines[i].Percent = Percent(setup.Curve(col).For(ln.Job).Level(u))
 		}
 	}
 	return muted

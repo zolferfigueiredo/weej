@@ -912,6 +912,8 @@ function onChange(e) {
     "board-port": () => (d.port = el.value),
     "board-baud": () => (d.baudRate = Number(el.value)),
     "board-speed": () => (d.speed = el.value),
+    "board-fader-curve": () => (d.faderCurve = el.value),
+    "board-knob-curve": () => (d.knobCurve = el.value),
     "update-every": () => (S.draft.updateEvery = Number(el.value)),
     "language-select": () => send({ type: "setLanguage", code: el.value }),
     "add-port": () => (S.dialog.port = el.value),

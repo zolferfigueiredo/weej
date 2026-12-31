@@ -3,7 +3,7 @@
 import { send } from "./bridge.js";
 import { S, activeProfile, boardLayout, clampIndex, clone, deviceById, devices, jobsOf, kindOf } from "./state.js";
 
-const BOARD = ["name", "enabled", "port", "baudRate", "speed", "lights", "nextProfile", "previousProfile", "layout", "profile", "profiles"];
+const BOARD = ["name", "enabled", "port", "baudRate", "speed", "faderCurve", "knobCurve", "lights", "nextProfile", "previousProfile", "layout", "profile", "profiles"];
 const APP = ["hideTrayIcon", "showProfileList", "updateEvery", "installUpdates"];
 
 // What Go changes by itself too, so a step only takes back what is still as it left it.

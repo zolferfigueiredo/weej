@@ -6,6 +6,15 @@ import { icon, picture } from "./icons.js";
 import { actionIcon, actionKind, actionLabel, baseName, controlLabel, entryOf, jobIcon } from "./pickers.js";
 import { S, V, actionsOf, boardLayout, buttonKey, controlName, esc, escAttr, isButton, isSMC, jobsOf, kindOf, pickedOf, valueAt } from "./state.js";
 
+// A volume's level where its control stands, as Curve.Level in Go: the drawing shows the control, the
+// percent what it sets.
+const VOLUMES = ["master", "microphone", "systemSounds", "app", "focusedApp", "otherApps"];
+const levelAt = (d, k, v) => {
+  const [job] = jobsOf(d, k);
+  const curve = kindOf(d, k) === "fader" ? d.faderCurve : d.knobCurve;
+  return job && VOLUMES.includes(job.kind) && curve === "logarithmic" ? (1023 * (10 ** (v / 1023) - 1)) / 9 : v;
+};
+
 const PERCENT = (v) => Math.round((v * 100) / 1023);
 
 let pen = null;
@@ -76,7 +85,7 @@ const stateOf = (d, k) => {
   // The add dialog's drawing of a board to be: nothing assigned, nothing read, only its shape.
   if (d.id === "look") return { v: 700, unknown: false, muted: false, waiting: false, percent: "" };
   const v = valueAt(d, k);
-  return { v, unknown: v < 0, muted: (S.muted[d.id] || []).includes(k), waiting: !isSMC(d) && d.controls[k] && d.controls[k].input < 0, percent: v < 0 ? "" : `${PERCENT(v)}%` };
+  return { v, unknown: v < 0, muted: (S.muted[d.id] || []).includes(k), waiting: !isSMC(d) && d.controls[k] && d.controls[k].input < 0, percent: v < 0 ? "" : `${PERCENT(levelAt(d, k, v))}%` };
 };
 
 export function levelText(d, k) {

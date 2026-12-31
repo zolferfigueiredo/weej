@@ -59,10 +59,13 @@ type Device struct {
 	Enabled bool
 	// Port is a COM port on a DIY board, "" to find it automatically, and the input's name on a
 	// MIDI one.
-	Port     string
-	Baud     int
-	Speed    Speed
-	Controls []Control
+	Port  string
+	Baud  int
+	Speed Speed
+	// FaderCurve and KnobCurve are how the volumes on them follow.
+	FaderCurve Curve
+	KnobCurve  Curve
+	Controls   []Control
 	// Layout is how Settings draws a DIY or Other MIDI board: rows of control indices.
 	Layout   [][]int
 	View     string
@@ -93,6 +96,10 @@ func (d Device) WithFields(from Device, fields []string) Device {
 			d.Baud = from.Baud
 		case "speed":
 			d.Speed = from.Speed
+		case "faderCurve":
+			d.FaderCurve = from.FaderCurve
+		case "knobCurve":
+			d.KnobCurve = from.KnobCurve
 		case "lights":
 			d.Lights = from.Lights
 		case "nextProfile":
@@ -116,7 +123,7 @@ func (d Device) WithFields(from Device, fields []string) Device {
 // NewDevice makes a board with one profile and its knobs, faders and buttons still to find. An
 // SMC-Mixer's controls are fixed, so it takes no counts.
 func NewDevice(id, name string, t DeviceType, knobs, faders, buttons int, profileName string) Device {
-	d := Device{ID: id, Name: name, Type: t, Enabled: true, Speed: SpeedSlow, View: ViewDraw}
+	d := Device{ID: id, Name: name, Type: t, Enabled: true, Speed: SpeedSlow, FaderCurve: DefaultCurve(t), KnobCurve: DefaultCurve(t), View: ViewDraw}
 	if t == DeviceSMC {
 		d.Controls = SMCControls()
 	} else {
@@ -299,8 +306,13 @@ func (d Device) RawAt(k int, u float64) int {
 // own column, and buttons have no jobs.
 func (d Device) EngineSetup() Setup {
 	cols := make([]int, len(d.Controls))
+	curves := make([]Curve, len(d.Controls))
 	for i, c := range d.Controls {
 		cols[i] = i
+		curves[i] = d.KnobCurve
+		if c.Kind == KindFader {
+			curves[i] = d.FaderCurve
+		}
 		if c.Kind == KindButton || c.Input < 0 {
 			cols[i] = -1
 		}
@@ -309,7 +321,7 @@ func (d Device) EngineSetup() Setup {
 	for i, p := range d.Profiles {
 		profiles[i] = Profile{Name: p.Name, Jobs: p.Jobs}
 	}
-	return Setup{Columns: cols, Profiles: profiles, Active: d.Active, Speed: d.Speed}
+	return Setup{Columns: cols, Profiles: profiles, Active: d.Active, Speed: d.Speed, Curves: curves}
 }
 
 // Apps lists the apps every profile of the board turns up and down.
