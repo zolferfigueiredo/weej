@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,7 +17,9 @@ type Settings struct {
 	ShowProfiles     bool
 	Language         string
 	ShowDataInMenu   bool
-	UpdateEvery      int
+	UpdateEvery      int  // seconds, 0 for never
+	PickedEvery      bool // UpdateEvery was picked, so it isn't the version's default
+	PickedHourly     bool // it was hourly once, so every version goes on offering that
 	InstallUpdates   bool
 	LastUpdateCheck  time.Time
 	AvailableVersion string
@@ -42,8 +45,27 @@ type Settings struct {
 const settingsVersion = 2
 
 func DefaultSettings() Settings {
-	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: 604800, InstallUpdates: true, UsageData: true}
+	return Settings{ShowProfiles: true, ShowDataInMenu: true, UpdateEvery: defaultUpdateEvery(AppVersion), InstallUpdates: true, UsageData: true}
 }
+
+const hourly, daily, weekly = 3600, 86400, 604800
+
+// defaultUpdateEvery is how often to look for updates until someone picks: betas come more often.
+func defaultUpdateEvery(version string) int {
+	if IsBeta(version) {
+		return daily
+	}
+	return weekly
+}
+
+// PickUpdateEvery is a choice of Check automatically.
+func (s *Settings) PickUpdateEvery(seconds int) {
+	s.UpdateEvery, s.PickedEvery = seconds, true
+	s.PickedHourly = s.PickedHourly || seconds == hourly
+}
+
+// OffersHourly is whether Check automatically has Hourly: in a beta, and for good once it was picked.
+func (s Settings) OffersHourly(version string) bool { return IsBeta(version) || s.PickedHourly }
 
 // ChecksBetas is whether to look for newer betas too.
 func (s Settings) ChecksBetas() bool { return s.CheckBetas != nil && *s.CheckBetas }
@@ -70,6 +92,8 @@ type settingsJSON struct {
 	Language         string       `json:"language"`
 	ShowDataInMenu   bool         `json:"showDataInMenu"`
 	UpdateEvery      int          `json:"updateEvery"`
+	PickedEvery      bool         `json:"pickedEvery"`
+	PickedHourly     bool         `json:"pickedHourly"`
 	InstallUpdates   bool         `json:"installUpdates"`
 	LastUpdateCheck  *time.Time   `json:"lastUpdateCheck,omitempty"`
 	AvailableVersion string       `json:"availableVersion"`
@@ -131,6 +155,8 @@ func EncodeSettings(s Settings) ([]byte, error) {
 		Language:         s.Language,
 		ShowDataInMenu:   s.ShowDataInMenu,
 		UpdateEvery:      s.UpdateEvery,
+		PickedEvery:      s.PickedEvery,
+		PickedHourly:     s.PickedHourly,
 		InstallUpdates:   s.InstallUpdates,
 		AvailableVersion: s.AvailableVersion,
 		NotifiedVersion:  s.NotifiedVersion,
@@ -241,8 +267,14 @@ func DecodeSettings(data []byte, profileName string) Settings {
 	if v, ok := take[bool](raw, "showDataInMenu"); ok {
 		s.ShowDataInMenu = v
 	}
-	if v, ok := take[int](raw, "updateEvery"); ok && (v == 0 || v == 86400 || v == 604800) {
-		s.UpdateEvery = v
+	// 4.0.0-beta.5 and older don't say whether it was picked, and wrote their default, weekly, in every file.
+	every, ok := take[int](raw, "updateEvery")
+	picked, told := take[bool](raw, "pickedEvery")
+	if ok && slices.Contains([]int{0, hourly, daily, weekly}, every) && (picked || !told && every != weekly) {
+		s.UpdateEvery, s.PickedEvery = every, true
+	}
+	if v, ok := take[bool](raw, "pickedHourly"); ok {
+		s.PickedHourly = v
 	}
 	if v, ok := take[bool](raw, "installUpdates"); ok {
 		s.InstallUpdates = v

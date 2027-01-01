@@ -261,6 +261,7 @@ func (app *App) sendSettingsInit() {
 	payload["changeLog"] = app.changes.On()
 	payload["beta"] = core.IsBeta(core.AppVersion)
 	payload["checkBetas"] = s.CheckBetas
+	payload["offersHourly"] = s.OffersHourly(core.AppVersion)
 	payload["usageData"] = s.UsageData
 	payload["settings"] = settingsJSON(s)
 	payload["catalog"] = app.buildCatalog(s.Devices)
@@ -335,8 +336,8 @@ func (app *App) handleSetApp(data []byte) {
 	if msg.ShowProfiles != nil {
 		s.ShowProfiles = *msg.ShowProfiles
 	}
-	if msg.UpdateEvery != nil && slices.ContainsFunc(updateChoices, func(c updateChoice) bool { return c.seconds == *msg.UpdateEvery }) {
-		s.UpdateEvery = *msg.UpdateEvery
+	if msg.UpdateEvery != nil && slices.ContainsFunc(updateChoices(s), func(c updateChoice) bool { return c.seconds == *msg.UpdateEvery }) {
+		s.PickUpdateEvery(*msg.UpdateEvery)
 	}
 	if msg.InstallUpdates != nil {
 		s.InstallUpdates = *msg.InstallUpdates

@@ -136,7 +136,7 @@ func (app *App) buildMenu() []winui.MenuItem {
 
 	items = append(items, winui.MenuItem{Separator: true})
 	items = append(items, app.updateMenuItem(s))
-	items = append(items, winui.MenuItem{Text: app.tr("auto"), Children: app.autoUpdateMenuItems(s.UpdateEvery)})
+	items = append(items, winui.MenuItem{Text: app.tr("auto"), Children: app.autoUpdateMenuItems(s)})
 
 	items = append(items, winui.MenuItem{Separator: true})
 	items = append(items, winui.MenuItem{Text: app.tr("quit"), OnClick: app.quit})
@@ -214,17 +214,24 @@ type updateChoice struct {
 	seconds int
 }
 
-var updateChoices = []updateChoice{{"daily", 86400}, {"weekly", 604800}, {"never", 0}}
+func updateChoices(s core.Settings) []updateChoice {
+	choices := []updateChoice{{"hourly", 3600}, {"daily", 86400}, {"weekly", 604800}, {"never", 0}}
+	if !s.OffersHourly(core.AppVersion) {
+		return choices[1:]
+	}
+	return choices
+}
 
-func (app *App) autoUpdateMenuItems(every int) []winui.MenuItem {
-	items := make([]winui.MenuItem, 0, len(updateChoices))
-	for _, o := range updateChoices {
+func (app *App) autoUpdateMenuItems(s core.Settings) []winui.MenuItem {
+	choices := updateChoices(s)
+	items := make([]winui.MenuItem, 0, len(choices))
+	for _, o := range choices {
 		seconds := o.seconds
 		items = append(items, winui.MenuItem{
-			Text: app.tr(o.key), Checked: every == seconds,
+			Text: app.tr(o.key), Checked: s.UpdateEvery == seconds,
 			OnClick: func() {
 				cur := app.snapshotSettings()
-				cur.UpdateEvery = seconds
+				cur.PickUpdateEvery(seconds)
 				app.persistSettings(cur)
 				if win := app.settingsWin; win != nil {
 					win.Send(map[string]any{"type": "updateEvery", "updateEvery": seconds})

@@ -15,12 +15,13 @@ import (
 )
 
 func (app *App) setupAutoUpdateChecks() {
-	hourly := func() {
+	look := func() {
 		app.reportUsage()
 		app.autoCheckUpdate()
 	}
-	app.loop.Every(time.Hour, hourly)
-	hourly()
+	// Often enough for Hourly, which a look every hour would miss by a moment.
+	app.loop.Every(10*time.Minute, look)
+	look()
 }
 
 func (app *App) fetchRelease(ctx context.Context) (updater.Release, error) {
@@ -65,7 +66,7 @@ func (app *App) openWhatsNew(from string) {
 	err := app.openAskWindow(func() map[string]any {
 		notes := core.UpdateNotes(releasenotes.All(), from, core.AppVersion, app.currentLanguage())
 		return map[string]any{"updated": map[string]any{"version": core.AppVersion, "notes": notes}}
-	}, nil)
+	}, nil, false)
 	if err != nil {
 		app.loop.Alert(app.tr("update_complete"), app.trVars("now_using", v1("version", core.AppVersion)))
 	}
@@ -105,8 +106,8 @@ func (app *App) autoCheckUpdate() {
 			if core.IsNewer(rel.Version, core.AppVersion) {
 				if app.installsAutomatically() {
 					app.install(rel, false)
-				} else {
-					app.notifyOnce(rel.Version)
+				} else if app.firstTold(rel.Version) {
+					app.askToUpdate(rel, true)
 				}
 			}
 			app.refreshTray()
@@ -114,19 +115,20 @@ func (app *App) autoCheckUpdate() {
 	}()
 }
 
-func (app *App) notifyOnce(version string) {
+// firstTold is whether nothing told about this version yet, and remembers that something now does.
+func (app *App) firstTold(version string) bool {
 	s := app.snapshotSettings()
 	if s.NotifiedVersion == version {
-		return
+		return false
 	}
 	s.NotifiedVersion = version
 	app.persistSettings(s)
-	app.notifyUpdateAvailable(version)
+	return true
 }
 
 func (app *App) notifyUpdateAvailable(version string) {
 	if app.snapshotSettings().HideIcon {
-		app.askToUpdate(app.knownRelease(version))
+		app.askToUpdate(app.knownRelease(version), true)
 		return
 	}
 	app.tray.Balloon(
@@ -204,7 +206,7 @@ func (app *App) manualCheckUpdate() {
 				app.loop.Alert(app.tr("up_to_date"), app.trVars("newest", v1("version", core.AppVersion)))
 				return
 			}
-			app.askToUpdate(rel)
+			app.askToUpdate(rel, false)
 		})
 	}()
 }
@@ -222,11 +224,12 @@ func (app *App) knownRelease(version string) updater.Release {
 }
 
 // askToUpdate asks in a window of its own, above what's new in each version since this one, as
-// iTerm2 does before it updates. Without WebView2 it asks in a plain dialog, with no notes.
-func (app *App) askToUpdate(rel updater.Release) {
+// iTerm2 does before it updates. Without WebView2 it asks in a plain dialog, with no notes. quiet is for
+// a question nobody asked for.
+func (app *App) askToUpdate(rel updater.Release, quiet bool) {
 	err := app.openAskWindow(func() map[string]any {
 		return map[string]any{"ask": map[string]any{"version": rel.Version, "installed": core.AppVersion, "notes": app.notesTo(rel)}}
-	}, app.startUpdateNow)
+	}, app.startUpdateNow, quiet)
 	if err != nil {
 		choice := app.loop.Ask(
 			app.trVars("available", v1("version", rel.Version)),
@@ -246,13 +249,13 @@ func (app *App) notesTo(rel updater.Release) []core.ReleaseNote {
 
 // openAskWindow opens the update screen in place of the one already open. content is what it says, in
 // the language of the moment, and onUpdate its Update Now.
-func (app *App) openAskWindow(content func() map[string]any, onUpdate func()) error {
+func (app *App) openAskWindow(content func() map[string]any, onUpdate func(), quiet bool) error {
 	if app.askWin != nil {
 		app.askWin.Close()
 	}
 	var win *web.Window
 	win, err := web.Open(app.loop.Invoke, "update", web.Options{
-		Title: core.AppName, Width: updateWidth, Height: 200,
+		Title: core.AppName, Width: updateWidth, Height: 200, Quiet: quiet,
 		OnClose: func() {
 			if app.askWin == win {
 				app.askWin = nil
@@ -371,7 +374,9 @@ func (app *App) installDone(version string, err error, withWindow bool) {
 	if err != nil {
 		app.log("Could not install the update: " + err.Error())
 		if !withWindow {
-			app.notifyOnce(version)
+			if app.firstTold(version) {
+				app.notifyUpdateAvailable(version)
+			}
 			app.refreshTray()
 			return
 		}

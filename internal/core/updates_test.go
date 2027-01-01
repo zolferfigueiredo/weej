@@ -195,3 +195,33 @@ func TestUpdateNotes(t *testing.T) {
 		t.Errorf("in Italian = %v", got)
 	}
 }
+
+func TestHourlyIsForBetasUntilItIsPicked(t *testing.T) {
+	s := DefaultSettings()
+	if !s.OffersHourly("4.1.0-beta.1") || s.OffersHourly("4.1.0") {
+		t.Error("Hourly is offered in a beta only")
+	}
+	s.PickUpdateEvery(hourly)
+	s.PickUpdateEvery(weekly)
+	s = saveAndOpen(t, s, "4.1.0")
+	if !s.OffersHourly("4.1.0") || s.UpdateEvery != weekly {
+		t.Error("Hourly stays once picked, and so does the last pick")
+	}
+}
+
+func TestUpdatesAreCheckedDailyInABetaUntilPicked(t *testing.T) {
+	if defaultUpdateEvery("4.1.0-beta.1") != daily || defaultUpdateEvery("4.1.0") != weekly {
+		t.Error("daily in a beta, weekly in a final version")
+	}
+	byVersion := DefaultSettings().UpdateEvery
+	for file, want := range map[string]int{
+		`{"version": 2, "updateEvery": 604800}`:                      byVersion, // the old default
+		`{"version": 2, "updateEvery": 0}`:                           0,
+		`{"version": 2, "updateEvery": 86400, "pickedEvery": false}`: byVersion,
+		`{"version": 2, "updateEvery": 604800, "pickedEvery": true}`: weekly,
+	} {
+		if got := DecodeSettings([]byte(file), "Default").UpdateEvery; got != want {
+			t.Errorf("%s: %d, want %d", file, got, want)
+		}
+	}
+}

@@ -54,6 +54,8 @@ type Options struct {
 	NoClose bool
 	// Resizable lets the user size and maximize it. Any other window follows its page's height.
 	Resizable bool
+	// Quiet opens it above the other windows without taking the keyboard, for one the user didn't ask for.
+	Quiet bool
 
 	OnClose func()
 }
@@ -239,7 +241,11 @@ func (w *Window) showOnce() {
 	}
 	w.shown = true
 	killTimer(w.hwnd, showFallbackTimer)
-	showWindow(w.hwnd, swShow)
+	if w.opts.Quiet {
+		raise(w.hwnd)
+	} else {
+		showWindow(w.hwnd, swShow)
+	}
 	// A WebView created inside a hidden window stays blank until told it is visible again.
 	if w.chromium != nil {
 		if c := w.chromium.GetController(); c != nil {
@@ -247,6 +253,9 @@ func (w *Window) showOnce() {
 		}
 	}
 	w.resizeWebView()
+	if w.opts.Quiet {
+		return
+	}
 	setForegroundWindow(w.hwnd)
 	w.focusWebView()
 }

@@ -120,10 +120,13 @@ export function boardPage(d) {
 export function generalPage() {
   const g = S.draft;
   const every = String(g.updateEvery);
+  const often = [["86400", "daily"], ["604800", "weekly"]];
+  if (S.init.offersHourly) often.unshift(["3600", "hourly"]);
+  const name = often.find(([seconds]) => seconds === every)?.[1];
   const app = [
     row(t("language"), select("language-select", S.init.languages.map((l) => [l.code, l.name]), currentLang(), t("language"), 190)),
     row(t("login"), toggle("login", S.init.login, t("login"), !S.init.loginAvailable)),
-    row(t("auto"), select("update-every", [["86400", t("daily")], ["604800", t("weekly")], ["0", t("never")]], every, t("auto"), 190), every === "0" ? "" : t(every === "86400" ? "general.auto_update_daily" : "general.auto_update_weekly")),
+    row(t("auto"), select("update-every", [...often, ["0", "never"]].map(([seconds, key]) => [seconds, t(key)]), every, t("auto"), 190), name ? t(`general.auto_update_${name}`) : ""),
     row(t("general.auto_install"), toggle("installUpdates", g.installUpdates, t("general.auto_install"), every === "0"), t("general.auto_install_note")),
     row(t("usage_data"), toggle("usageData", S.init.usageData, t("usage_data")), t("usage_data_note")),
   ];
