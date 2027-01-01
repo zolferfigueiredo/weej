@@ -98,8 +98,14 @@ const (
 	spiGetHighContrast = 0x0042
 	hcfHighContrastOn  = 0x00000001
 
+	swpNoSize     = 0x0001
+	swpNoMove     = 0x0002
 	swpNoZorder   = 0x0004
 	swpNoActivate = 0x0010
+	swpShowWindow = 0x0040
+
+	hwndTopmost   = ^uintptr(0) // -1
+	hwndNoTopmost = ^uintptr(1) // -2
 
 	dwmwaUseImmersiveDarkMode = 20
 	dwmwaCaptionColor         = 35
@@ -228,6 +234,14 @@ func monitorWorkArea(hwnd uintptr) rect32 {
 
 func setWindowPos(hwnd uintptr, x, y, w, h int32, flags uintptr) {
 	procSetWindowPos.Call(hwnd, 0, uintptr(x), uintptr(y), uintptr(w), uintptr(h), flags)
+}
+
+// raise shows a window above the others and leaves the keyboard where it is. Windows opens the window of an app in the
+// background behind the one in use, unless it is topmost for a moment.
+func raise(hwnd uintptr) {
+	for _, after := range []uintptr{hwndTopmost, hwndNoTopmost} {
+		procSetWindowPos.Call(hwnd, after, 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate|swpShowWindow)
+	}
 }
 
 func showWindow(hwnd uintptr, cmd int32) {

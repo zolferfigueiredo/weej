@@ -93,7 +93,7 @@ export function start(dispatch) {
       return;
     }
     say({
-      ...told, settings, page: ask.get("page") || "", version: "4.0.0-beta.1", beta: true, checkBetas: true, usageData: true, update: "", updateBusy: false, login: true, loginAvailable: true, changeLog: false,
+      ...told, settings, page: ask.get("page") || "", version: "4.0.0-beta.1", beta: true, checkBetas: true, offersHourly: true, usageData: true, update: "", updateBusy: false, login: true, loginAvailable: true, changeLog: false,
       appNames: Object.fromEntries(APPS.flatMap((a) => [[a.open, a.name], [a.exe, a.name]])), appPics: Object.fromEntries(APPS.flatMap((a) => [[a.open, a.icon], [a.exe, a.icon]])),
       status: Object.fromEntries(devices.map((d) => [d.id, { connected: true, busy: false, port: d.type === "smc" ? d.name : "COM5" }])),
       values: Object.fromEntries(devices.map((d) => [d.id, VALUES.slice(0, d.controls.length)])), muted: {}, saveFailed: false, wizard: null, forcedPort: "", baudRates: [9600, 19200, 38400, 57600, 115200],
